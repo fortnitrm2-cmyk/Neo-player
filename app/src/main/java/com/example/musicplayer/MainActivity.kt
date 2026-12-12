@@ -8,6 +8,10 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.database.Cursor
 import android.graphics.Color
+import android.text.SpannableStringBuilder
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.graphics.Typeface
 import android.media.MediaPlayer
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Visualizer
@@ -41,6 +45,10 @@ class MainActivity : Activity() {
     private var artworkUri: Uri? = null
     private val playlist = mutableListOf<Uri>()
     private var videoEnabled = false
+    private var videoPrepared = false
+    private var lyricsLines = mutableListOf<String>()
+    private var lyricTimesMs = mutableListOf<Long>()
+    private var lyricsAreTimed = false
     private var prepared = false
     private var userSeeking = false
     private var savedPosition = 0
@@ -58,6 +66,8 @@ class MainActivity : Activity() {
                     seekBar.max = duration
                     seekBar.progress = media.currentPosition.coerceIn(0, duration)
                     timeText.text = "${formatTime(media.currentPosition)}  /  -${formatTime((duration - media.currentPosition).coerceAtLeast(0))}"
+                    updateLyrics(media.currentPosition, duration)
+                    syncVideoPosition(media.currentPosition, media.isPlaying)
                 }
             } catch (_: IllegalStateException) { }
             handler.postDelayed(this, 350)
@@ -138,7 +148,7 @@ class MainActivity : Activity() {
         seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onStartTrackingTouch(bar: SeekBar?) { userSeeking = true }
             override fun onStopTrackingTouch(bar: SeekBar?) {
-                if (prepared) try { player?.seekTo(bar?.progress ?: 0); savePlaybackState() } catch (_: IllegalStateException) { }
+                if (prepared) try { val target = bar?.progress ?: 0; player?.seekTo(target); if (videoPrepared) videoView.seekTo(target); updateLyrics(target, player?.duration ?: 1); savePlaybackState() } catch (_: IllegalStateException) { }
                 userSeeking = false
             }
             override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) = Unit
@@ -229,7 +239,7 @@ class MainActivity : Activity() {
                 audioUri = uris.first(); savedPosition = 0; resumeAfterPrepare = false
                 prepareAudio(audioUri!!, false); renderPlaylist()
             }
-            REQUEST_VIDEO -> { videoUri = uris.first(); prefs.edit().putString("video_uri", videoUri.toString()).apply(); if (videoEnabled) startVideo() }
+            REQUEST_VIDEO -> { videoUri = uris.first(); videoEnabled = true; prefs.edit().putString("video_uri", videoUri.toString()).putBoolean("video_enabled", true).apply(); updateVideoVisibility(); startVideo() }
             REQUEST_ART -> { artworkUri = uris.first(); prefs.edit().putString("art_uri", artworkUri.toString()).apply(); avatar.setImageURI(artworkUri) }
             REQUEST_LYRICS -> try {
                 contentResolver.openInputStream(uris.first())?.bufferedReader()?.use { lyricsText.text = it.readText() }
@@ -269,7 +279,7 @@ class MainActivity : Activity() {
                 if (autoPlay) { ready.start(); playPause.setText(R.string.pause) } else playPause.setText(R.string.play)
                 attachBassBoost(); attachVisualizer(); savePlaybackState()
             }
-            media.setOnCompletionListener { completed -> if (player === completed) { playPause.setText(R.string.play); savedPosition = 0; savePlaybackState() } }
+            media.setOnCompletionListener { completed -> if (player === completed) { if (videoPrepared) { videoView.pause(); videoView.seekTo(0) }; playPause.setText(R.string.play); savedPosition = 0; updateLyrics(0, completed.duration); savePlaybackState() } }
             media.setOnErrorListener { _, what, extra -> prepared = false; playPause.setText(R.string.play); Toast.makeText(this, "Audio error: $what/$extra", Toast.LENGTH_LONG).show(); true }
             media.prepareAsync()
         } catch (error: Exception) {
@@ -329,11 +339,81 @@ class MainActivity : Activity() {
         val uri = videoUri ?: return
         if (!videoEnabled) return
         updateVideoVisibility()
+        videoPrepared = false
         try {
             videoView.setVideoURI(uri)
-            videoView.setOnPreparedListener { it.isLooping = true; if (videoEnabled) videoView.start() }
-            videoView.setOnErrorListener { _, _, _ -> Toast.makeText(this, "Cannot play this video", Toast.LENGTH_SHORT).show(); true }
-        } catch (_: Exception) { Toast.makeText(this, "Cannot open video", Toast.LENGTH_SHORT).show() }
+            videoView.setOnPreparedListener { videoPlayer ->
+                videoPrepared = true
+                videoPlayer.isLooping = true
+                videoPlayer.setVolume(0f, 0f)
+                val audio = player
+                if (prepared && audio != null) {
+                    val position = runCatching { audio.currentPosition }.getOrDefault(0)
+                    videoView.seekTo(position)
+                    if (runCatching { audio.isPlaying }.getOrDefault(false)) videoView.start()
+                }
+            }
+            videoView.setOnErrorListener { _, _, _ -> videoPrepared = false; Toast.makeText(this, "Не удалось открыть видео", Toast.LENGTH_SHORT).show(); true }
+        } catch (_: Exception) { videoPrepared = false; Toast.makeText(this, "Не удалось открыть видео", Toast.LENGTH_SHORT).show() }
+    }
+
+    private fun syncVideoPosition(position: Int, audioPlaying: Boolean) {
+        if (!videoEnabled || !videoPrepared) return
+        if (audioPlaying && !videoView.isPlaying) videoView.start()
+        if (!audioPlaying && videoView.isPlaying) videoView.pause()
+        if (kotlin.math.abs(videoView.currentPosition - position) > 900) videoView.seekTo(position)
+    }
+
+    private fun loadLyrics(raw: String) {
+        lyricsLines.clear()
+        lyricTimesMs.clear()
+        val timed = mutableListOf<Pair<Long, String>>()
+        val pattern = Regex("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?]")
+        raw.lineSequence().forEach { line ->
+            val matches = pattern.findAll(line).toList()
+            if (matches.isNotEmpty()) {
+                val lyric = pattern.replace(line, "").trim()
+                if (lyric.isNotEmpty()) matches.forEach { match ->
+                    val minutes = match.groupValues[1].toLong()
+                    val seconds = match.groupValues[2].toLong()
+                    val fraction = match.groupValues[3].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
+                    timed.add((minutes * 60_000L + seconds * 1000L + fraction) to lyric)
+                }
+            } else if (line.isNotBlank() && !line.trim().startsWith("[")) {
+                timed.add(-1L to line.trim())
+            }
+        }
+        lyricsAreTimed = timed.isNotEmpty() && timed.all { it.first >= 0L }
+        if (lyricsAreTimed) {
+            timed.sortedBy { it.first }.forEach { lyricTimesMs.add(it.first); lyricsLines.add(it.second) }
+        } else {
+            lyricsLines.addAll(raw.lineSequence().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("[") })
+        }
+        updateLyrics(player?.currentPosition ?: 0, player?.duration ?: 0)
+    }
+
+    private fun updateLyrics(position: Int, duration: Int) {
+        if (lyricsLines.isEmpty()) { lyricsText.text = "Добавь текст песни (.lrc для точной синхронизации)"; return }
+        if (!lyricsAreTimed && lyricTimesMs.isEmpty()) {
+            lyricTimesMs.clear()
+            val step = (duration.coerceAtLeast(lyricsLines.size * 1000) / lyricsLines.size).coerceAtLeast(1000).toLong()
+            lyricsLines.indices.forEach { lyricTimesMs.add(it * step) }
+        }
+        var current = 0
+        for (i in lyricTimesMs.indices) if (position.toLong() >= lyricTimesMs[i]) current = i else break
+        val display = SpannableStringBuilder()
+        fun appendLine(index: Int, color: Int, sizeMarker: String) {
+            if (index !in lyricsLines.indices) return
+            val start = display.length
+            display.append(lyricsLines[index])
+            display.setSpan(ForegroundColorSpan(color), start, display.length, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (sizeMarker == "active") display.setSpan(StyleSpan(Typeface.BOLD), start, display.length, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE)
+            display.append("\\n")
+        }
+        appendLine(current - 1, 0xFF778899.toInt(), "dim")
+        appendLine(current, Color.WHITE, "active")
+        appendLine(current + 1, 0xFF9AB4C8.toInt(), "dim")
+        lyricsText.text = display
     }
     private fun updateVideoVisibility() { videoView.visibility = if (videoEnabled) View.VISIBLE else View.GONE; toggleVideo.setText(if (videoEnabled) R.string.video_on else R.string.video_off) }
 
@@ -387,7 +467,7 @@ class MainActivity : Activity() {
     }
     override fun onConfigurationChanged(newConfig: Configuration) { savePlaybackState(); super.onConfigurationChanged(newConfig); recreate() }
     override fun onPause() { savePlaybackState(); super.onPause() }
-    override fun onDestroy() { handler.removeCallbacks(progressTask); try { videoView.stopPlayback() } catch (_: Exception) { }; releaseAudio(); super.onDestroy() }
+    override fun onDestroy() { handler.removeCallbacks(progressTask); try { videoView.stopPlayback(); videoPrepared = false } catch (_: Exception) { }; releaseAudio(); super.onDestroy() }
 
     companion object {
         private const val REQUEST_AUDIO=1001; private const val REQUEST_VIDEO=1002; private const val REQUEST_PERMISSION=1003; private const val REQUEST_ART=1004; private const val REQUEST_LYRICS=1005
