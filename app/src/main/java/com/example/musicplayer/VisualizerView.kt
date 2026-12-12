@@ -85,6 +85,6 @@ class VisualizerView @JvmOverloads constructor(context: Context, attrs: Attribut
                 canvas.drawCircle(x,center-h/2f,2.2f+level*2f,paint)
             }
         }
-        if(active || energy>0.02f) postInvalidateOnAnimation()
+        for (i in spectrum.indices) spectrum[i] *= 0.975f\n        bassEnergy = energy * 0.975f\n        if(active || energy>0.02f) postInvalidateOnAnimation()
     }
 }
