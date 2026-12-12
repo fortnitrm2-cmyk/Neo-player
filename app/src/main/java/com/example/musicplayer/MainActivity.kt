@@ -68,6 +68,7 @@ class MainActivity : Activity() {
         bindViews()
         setupControls()
         restorePreferences()
+        prefs.getStringSet("playlist_uris", emptySet())?.forEach { runCatching { playlist.add(Uri.parse(it)) } }
         val state = savedInstanceState
         val storedAudio = state?.getString("audio_uri") ?: prefs.getString("audio_uri", null)
         savedPosition = state?.getInt("position") ?: prefs.getInt("position", 0)
@@ -219,8 +220,8 @@ class MainActivity : Activity() {
         uris.forEach { uri -> try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: SecurityException) { } }
         when (requestCode) {
             REQUEST_AUDIO -> {
-                playlist.addAll(uris)
-                prefs.edit().putString("audio_uri", uris.first().toString()).putInt("position", 0).putBoolean("was_playing", false).apply()
+                playlist.addAll(uris.filterNot { playlist.contains(it) })
+                prefs.edit().putStringSet("playlist_uris", playlist.map { it.toString() }.toSet()).putString("audio_uri", uris.first().toString()).putInt("position", 0).putBoolean("was_playing", false).apply()
                 audioUri = uris.first(); savedPosition = 0; resumeAfterPrepare = false
                 prepareAudio(audioUri!!, false); renderPlaylist()
             }
@@ -234,7 +235,7 @@ class MainActivity : Activity() {
 
     private fun renderPlaylist() {
         playlistPanel.removeAllViews()
-        if (playlist.isEmpty() && audioUri != null) playlist.add(audioUri!!)
+        if (playlist.isEmpty() && audioUri != null) { playlist.add(audioUri!!); prefs.edit().putStringSet("playlist_uris", playlist.map { it.toString() }.toSet()).apply() }
         if (playlist.isEmpty()) {
             playlistPanel.addView(TextView(this).apply { text = "Плейлист пуст — импортируй музыку"; setTextColor(Color.WHITE) })
         } else playlist.forEachIndexed { index, uri ->
