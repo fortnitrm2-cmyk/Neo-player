@@ -60,7 +60,7 @@
                             <Ellipse Fill="#1748DDF2" Width="244" Height="244"/>
                             <Border Width="218" Height="218" CornerRadius="34" BorderBrush="#8A70F4FF"
                                     BorderThickness="1.5" HorizontalAlignment="Center"
-                                    VerticalAlignment="Center" ClipToBounds="True">
+                                    VerticalAlignment="Center">
                                 <Grid>
                                     <Image x:Name="CoverImage" Stretch="UniformToFill" Opacity="0.82"/>
                                     <Rectangle Fill="#66070B16"/>
