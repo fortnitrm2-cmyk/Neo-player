@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Neo Player</string>
+    <string name="no_track">No track selected</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="choose_music">Choose music</string>
+    <string name="choose_video">Choose video</string>
+    <string name="video_on">Video: ON</string>
+    <string name="video_off">Video: OFF</string>
+</resources>
