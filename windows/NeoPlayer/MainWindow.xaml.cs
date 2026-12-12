@@ -39,14 +39,33 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
-        InitializeComponent();
-        PlaylistView.ItemsSource = _playlist;
-        BuildSpectrum();
-        BuildParticles();
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
-        _timer.Tick += Animation_Tick;
-        _timer.Start();
-        Closed += (_, _) => DisposePlayers();
+        StartupDiagnostics.Write("MainWindow constructor: entered.");
+        try
+        {
+            StartupDiagnostics.Write("MainWindow: before InitializeComponent.");
+            InitializeComponent();
+            StartupDiagnostics.Write("MainWindow: InitializeComponent completed.");
+
+            PlaylistView.ItemsSource = _playlist;
+            StartupDiagnostics.Write("MainWindow: playlist binding completed.");
+
+            BuildSpectrum();
+            StartupDiagnostics.Write("MainWindow: spectrum created.");
+
+            BuildParticles();
+            StartupDiagnostics.Write("MainWindow: particles created.");
+
+            _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+            _timer.Tick += Animation_Tick;
+            _timer.Start();
+            Closed += (_, _) => DisposePlayers();
+            StartupDiagnostics.Write("MainWindow constructor: completed.");
+        }
+        catch (Exception ex)
+        {
+            StartupDiagnostics.Write("MainWindow constructor FAILED: " + ex);
+            throw;
+        }
     }
 
     private void BuildSpectrum()
