@@ -1,0 +1,13 @@
+<Application
+    x:Class="NeoPlayer.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <SolidColorBrush x:Key="NeoText" Color="#F1FBFF"/>
+            <SolidColorBrush x:Key="NeoMuted" Color="#7896A9"/>
+            <SolidColorBrush x:Key="NeoCyan" Color="#65E8F7"/>
+            <SolidColorBrush x:Key="NeoPanel" Color="#D90D1A2B"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
