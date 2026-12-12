@@ -81,6 +81,7 @@ class MainActivity : Activity() {
             audioUri = Uri.parse(storedAudio)
             prepareAudio(audioUri!!, resumeAfterPrepare)
         }
+        renderPlaylist()
         if (videoEnabled && videoUri != null) startVideo()
         requestAudioPermissionIfNeeded()
         handler.post(progressTask)
