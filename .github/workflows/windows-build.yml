@@ -27,8 +27,14 @@ jobs:
       - name: Restore
         run: dotnet restore windows/NeoPlayer/NeoPlayer.csproj
 
-      - name: Build
-        run: dotnet publish windows/NeoPlayer/NeoPlayer.csproj -c Release -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o artifacts/NeoPlayer-win-x64
+      - name: Build with Visual Studio MSBuild
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -products * -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
+          if (-not $msbuild) { throw "Visual Studio MSBuild was not found on this runner." }
+          & $msbuild windows/NeoPlayer/NeoPlayer.csproj /restore /t:Publish /p:Configuration=Release /p:RuntimeIdentifier=win-x64 /p:SelfContained=true /p:WindowsAppSDKSelfContained=true /p:PublishDir="artifacts/NeoPlayer-win-x64/" /v:minimal /nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Dump XAML compiler diagnostics
         if: failure()
