@@ -9,6 +9,7 @@ import android.content.res.Configuration
 import android.database.Cursor
 import android.graphics.Color
 import android.media.MediaPlayer
+import android.media.audiofx.BassBoost
 import android.media.audiofx.Visualizer
 import android.net.Uri
 import android.os.Bundle
@@ -34,6 +35,7 @@ class MainActivity : Activity() {
     private lateinit var lyricsText: TextView
     private var player: MediaPlayer? = null
     private var visualizer: Visualizer? = null
+    private var bassBoost: BassBoost? = null
     private var audioUri: Uri? = null
     private var videoUri: Uri? = null
     private var artworkUri: Uri? = null
@@ -184,7 +186,7 @@ class MainActivity : Activity() {
             }
             panel.addView(bar)
         }
-        addSlider("Чувствительность баса", "bass_sensitivity", 200, 100) { visualizerView.setSensitivity(it / 100f) }
+        addSlider("Усиление баса (звук)", "bass_boost", 1000, 0) { setBassBoost(it) }\n        addSlider("Чувствительность диаграммы", "bass_sensitivity", 200, 100) { visualizerView.setSensitivity(it / 100f) }
         addSlider("Скорость частиц", "particle_speed", 200, 100) { visualizerView.setParticleSpeed(it / 100f) }
         addSlider("Интенсивность свечения", "glow", 200, 100) { visualizerView.setGlow(it / 100f) }
         AlertDialog.Builder(this).setTitle("Настройки визуализации").setView(panel)
@@ -264,7 +266,7 @@ class MainActivity : Activity() {
                 prepared = true; seekBar.max = ready.duration.coerceAtLeast(1)
                 ready.seekTo(savedPosition.coerceIn(0, ready.duration.coerceAtLeast(0)))
                 if (autoPlay) { ready.start(); playPause.setText(R.string.pause) } else playPause.setText(R.string.play)
-                attachVisualizer(); savePlaybackState()
+                attachBassBoost(); attachVisualizer(); savePlaybackState()
             }
             media.setOnCompletionListener { completed -> if (player === completed) { playPause.setText(R.string.play); savedPosition = 0; savePlaybackState() } }
             media.setOnErrorListener { _, what, extra -> prepared = false; playPause.setText(R.string.play); Toast.makeText(this, "Audio error: $what/$extra", Toast.LENGTH_LONG).show(); true }
@@ -272,6 +274,26 @@ class MainActivity : Activity() {
         } catch (error: Exception) {
             releaseAudio(); Toast.makeText(this, "Cannot open audio: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun attachBassBoost() {
+        val media = player ?: return
+        try {
+            bassBoost?.release()
+            bassBoost = BassBoost(0, media.audioSessionId).also {
+                it.setStrength(prefs.getInt("bass_boost", 0).coerceIn(0, 1000).toShort())
+                it.enabled = prefs.getInt("bass_boost", 0) > 0
+            }
+        } catch (_: Exception) { bassBoost = null }
+    }
+
+    private fun setBassBoost(value: Int) {
+        prefs.edit().putInt("bass_boost", value).apply()
+        try {
+            if (bassBoost == null && prepared) attachBassBoost()
+            bassBoost?.setStrength(value.coerceIn(0, 1000).toShort())
+            bassBoost?.enabled = value > 0
+        } catch (_: Exception) { }
     }
 
     private fun attachVisualizer() {
@@ -300,7 +322,7 @@ class MainActivity : Activity() {
         if (requestCode == REQUEST_PERMISSION && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) attachVisualizer()
     }
     private fun releaseVisualizer() { try { visualizer?.enabled = false; visualizer?.release() } catch (_: Exception) { }; visualizer = null }
-    private fun releaseAudio() { releaseVisualizer(); try { player?.release() } catch (_: Exception) { }; player = null; prepared = false; visualizerView.clearVisualizer() }
+    private fun releaseAudio() { releaseVisualizer(); try { bassBoost?.release() } catch (_: Exception) { }; bassBoost = null; try { player?.release() } catch (_: Exception) { }; player = null; prepared = false; visualizerView.clearVisualizer() }
 
     private fun startVideo() {
         val uri = videoUri ?: return
