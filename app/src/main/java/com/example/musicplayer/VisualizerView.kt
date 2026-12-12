@@ -8,11 +8,13 @@ import android.util.AttributeSet
 import android.view.View
 import kotlin.math.abs
 import kotlin.math.min
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 class VisualizerView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
     private class Particle { var x=0f; var y=0f; var radius=0f; var speed=0f; var life=0f; var active=false }
     private val particles = Array(130) { Particle() }
+    private val spectrum = FloatArray(48)
     private val random = Random(System.nanoTime())
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color=Color.CYAN; style=Paint.Style.FILL }
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color=Color.CYAN; strokeWidth=5f; strokeCap=Paint.Cap.ROUND }
@@ -30,10 +32,19 @@ class VisualizerView @JvmOverloads constructor(context: Context, attrs: Attribut
     fun setGlow(value: Float) { glow=value.coerceIn(0.2f,2f) }
     fun setBackgroundTint(color: Int) { backgroundTint=color; invalidate() }
     fun onFftData(fft: ByteArray) {
-        if (fft.size<8) return
-        var sum=0f; var count=0; var i=2; val limit=min(fft.size-1,42)
-        while(i<limit) { sum += abs(fft[i].toInt()).toFloat()+abs(fft[i+1].toInt()).toFloat(); count++; i+=2 }
-        if(count>0) bassEnergy=(sum/(count*70f)*sensitivity).coerceIn(0f,1f)
+        if (fft.size < 16) return
+        var bass = 0f
+        for (band in spectrum.indices) {
+            val index = 2 + band * 2
+            if (index + 1 >= fft.size) { spectrum[band] *= 0.82f; continue }
+            val real = fft[index].toInt()
+            val imaginary = fft[index + 1].toInt()
+            val magnitude = sqrt((real * real + imaginary * imaginary).toFloat()) / 128f
+            val shaped = (magnitude * sensitivity * (1f + band * 0.018f)).coerceIn(0f, 1f)
+            spectrum[band] = maxOf(spectrum[band] * 0.28f, shaped)
+            if (band < 7) bass += shaped
+        }
+        bassEnergy = (bass / 7f).coerceIn(0f, 1f)
         postInvalidateOnAnimation()
     }
     fun clearVisualizer() { bassEnergy=0f; particles.forEach { it.active=false }; postInvalidateOnAnimation() }
@@ -61,14 +72,18 @@ class VisualizerView @JvmOverloads constructor(context: Context, attrs: Attribut
             active=true; paint.color=Color.argb((255*p.life).toInt().coerceIn(0,255),0,220,255)
             canvas.drawCircle(p.x,p.y,p.radius*(0.4f+p.life*0.6f)*glow,paint)
         }
-        val bars=48; val step=width.toFloat()/bars
+        val bars=spectrum.size; val step=width.toFloat()/bars
         for(i in 0 until bars) {
-            val wave=(0.18f+abs(kotlin.math.sin(i*0.47f+energy*8f))*0.22f)
-            val h=(height*0.03f+height*energy*wave*1.3f).coerceAtMost(height*0.46f)
+            val level=spectrum[i]
+            val h=(height*0.012f+height*level*0.72f).coerceAtMost(height*0.42f)
             val x=i*step+step*0.5f
-            barPaint.color=Color.argb(170,0,210,(255-i*1.7f).toInt().coerceIn(80,255))
-            barPaint.strokeWidth=(step*0.56f).coerceAtLeast(2f)
+            barPaint.color=Color.argb((105+level*145f).toInt().coerceIn(105,250),18,(175+level*70f).toInt().coerceIn(175,245),255)
+            barPaint.strokeWidth=(step*0.58f).coerceAtLeast(2f)
             canvas.drawLine(x,center-h/2f,x,center+h/2f,barPaint)
+            if (level > 0.62f) {
+                paint.color=Color.argb((level*110f).toInt(),90,245,255)
+                canvas.drawCircle(x,center-h/2f,2.2f+level*2f,paint)
+            }
         }
         if(active || energy>0.02f) postInvalidateOnAnimation()
     }
