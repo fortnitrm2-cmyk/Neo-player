@@ -257,10 +257,13 @@ class MainActivity : Activity() {
             val item = TextView(this).apply {
                 text = "♪  ${queryDisplayName(uri)}"
                 setTextColor(Color.WHITE); textSize = 13f; setPadding(12, 10, 12, 10)
+                setBackgroundColor(if (uri == audioUri) 0x4436E8FF else Color.TRANSPARENT)
+                setTextColor(if (uri == audioUri) 0xFF8EF5FF.toInt() else Color.WHITE)
                 setOnClickListener {
                     audioUri = uri; savedPosition = 0
                     prefs.edit().putString("audio_uri", uri.toString()).putInt("position", 0).apply()
                     prepareAudio(uri, true)
+                    renderPlaylist()
                 }
             }
             playlistPanel.addView(item)
