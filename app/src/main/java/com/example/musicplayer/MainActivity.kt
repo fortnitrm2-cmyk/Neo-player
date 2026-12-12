@@ -2,10 +2,12 @@ package com.example.musicplayer
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.database.Cursor
+import android.graphics.Color
 import android.media.MediaPlayer
 import android.media.audiofx.Visualizer
 import android.net.Uri
@@ -15,16 +17,10 @@ import android.os.Looper
 import android.provider.OpenableColumns
 import android.view.MotionEvent
 import android.view.View
-import android.widget.Button
-import android.widget.ImageView
-import android.widget.SeekBar
-import android.widget.TextView
-import android.widget.Toast
-import android.widget.VideoView
+import android.widget.*
 import kotlin.math.max
 
 class MainActivity : Activity() {
-
     private lateinit var visualizerView: VisualizerView
     private lateinit var avatar: ImageView
     private lateinit var trackTitle: TextView
@@ -33,11 +29,15 @@ class MainActivity : Activity() {
     private lateinit var playPause: Button
     private lateinit var videoView: VideoView
     private lateinit var toggleVideo: Button
-
+    private lateinit var rootLayout: View
+    private lateinit var playlistPanel: LinearLayout
+    private lateinit var lyricsText: TextView
     private var player: MediaPlayer? = null
     private var visualizer: Visualizer? = null
     private var audioUri: Uri? = null
     private var videoUri: Uri? = null
+    private var artworkUri: Uri? = null
+    private val playlist = mutableListOf<Uri>()
     private var videoEnabled = false
     private var prepared = false
     private var userSeeking = false
@@ -45,27 +45,20 @@ class MainActivity : Activity() {
     private var resumeAfterPrepare = false
     private var avatarX = 0f
     private var avatarY = 0f
-
-    private val prefs by lazy {
-        getSharedPreferences("neo_player", MODE_PRIVATE)
-    }
+    private val prefs by lazy { getSharedPreferences("neo_player", MODE_PRIVATE) }
     private val handler = Handler(Looper.getMainLooper())
-
     private val progressTask = object : Runnable {
         override fun run() {
             val media = player
-            if (media != null && prepared) {
-                try {
-                    if (!userSeeking) {
-                        val duration = media.duration.coerceAtLeast(1)
-                        seekBar.max = duration
-                        seekBar.progress = media.currentPosition.coerceIn(0, duration)
-                        timeText.text = "${formatTime(media.currentPosition)} / ${formatTime(duration)}"
-                    }
-                } catch (_: IllegalStateException) {
+            if (media != null && prepared) try {
+                if (!userSeeking) {
+                    val duration = media.duration.coerceAtLeast(1)
+                    seekBar.max = duration
+                    seekBar.progress = media.currentPosition.coerceIn(0, duration)
+                    timeText.text = "${formatTime(media.currentPosition)}  /  -${formatTime((duration - media.currentPosition).coerceAtLeast(0))}"
                 }
-            }
-            handler.postDelayed(this, 400)
+            } catch (_: IllegalStateException) { }
+            handler.postDelayed(this, 350)
         }
     }
 
@@ -75,32 +68,25 @@ class MainActivity : Activity() {
         bindViews()
         setupControls()
         restorePreferences()
-
         val state = savedInstanceState
-        val storedAudio = state?.getString("audio_uri")
-            ?: prefs.getString("audio_uri", null)
-        savedPosition = state?.getInt("position")
-            ?: prefs.getInt("position", 0)
-        resumeAfterPrepare = state?.getBoolean("was_playing")
-            ?: prefs.getBoolean("was_playing", false)
-
-        val storedVideo = state?.getString("video_uri")
-            ?: prefs.getString("video_uri", null)
-        if (storedVideo != null) videoUri = Uri.parse(storedVideo)
-
+        val storedAudio = state?.getString("audio_uri") ?: prefs.getString("audio_uri", null)
+        savedPosition = state?.getInt("position") ?: prefs.getInt("position", 0)
+        resumeAfterPrepare = state?.getBoolean("was_playing") ?: prefs.getBoolean("was_playing", false)
+        state?.getString("video_uri")?.let { videoUri = Uri.parse(it) }
+            ?: prefs.getString("video_uri", null)?.let { videoUri = Uri.parse(it) }
+        state?.getString("art_uri")?.let { artworkUri = Uri.parse(it) }
+            ?: prefs.getString("art_uri", null)?.let { artworkUri = Uri.parse(it) }
         if (storedAudio != null) {
             audioUri = Uri.parse(storedAudio)
             prepareAudio(audioUri!!, resumeAfterPrepare)
         }
-
         if (videoEnabled && videoUri != null) startVideo()
         requestAudioPermissionIfNeeded()
         handler.post(progressTask)
     }
 
     private fun chooseLayout() {
-        val landscape = resources.configuration.orientation ==
-            Configuration.ORIENTATION_LANDSCAPE
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         setContentView(if (landscape) R.layout.horizontal else R.layout.vertical)
     }
 
@@ -113,15 +99,20 @@ class MainActivity : Activity() {
         playPause = findViewById(R.id.playPause)
         videoView = findViewById(R.id.videoView)
         toggleVideo = findViewById(R.id.toggleVideo)
+        rootLayout = findViewById(R.id.rootLayout)
+        playlistPanel = findViewById(R.id.playlistPanel)
+        lyricsText = findViewById(R.id.lyricsText)
     }
 
     private fun setupControls() {
-        findViewById<Button>(R.id.chooseMusic).setOnClickListener {
-            openPicker("audio/*", REQUEST_AUDIO)
+        findViewById<View>(R.id.menuButton).setOnClickListener { showMainMenu(it) }
+        findViewById<View>(R.id.playlistButton).setOnClickListener {
+            playlistPanel.visibility = if (playlistPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            renderPlaylist()
         }
-        findViewById<Button>(R.id.chooseVideo).setOnClickListener {
-            openPicker("video/*", REQUEST_VIDEO)
-        }
+        findViewById<Button>(R.id.chooseMusic).setOnClickListener { openPicker("audio/*", REQUEST_AUDIO) }
+        findViewById<Button>(R.id.chooseVideo).setOnClickListener { openPicker("video/*", REQUEST_VIDEO) }
+        findViewById<Button>(R.id.chooseLyrics).setOnClickListener { openPicker("text/*", REQUEST_LYRICS) }
         playPause.setOnClickListener {
             val media = player
             if (media == null || !prepared) {
@@ -129,37 +120,21 @@ class MainActivity : Activity() {
                 return@setOnClickListener
             }
             try {
-                if (media.isPlaying) {
-                    media.pause()
-                    playPause.setText(R.string.play)
-                } else {
-                    media.start()
-                    playPause.setText(R.string.pause)
-                }
+                if (media.isPlaying) { media.pause(); playPause.setText(R.string.play) }
+                else { media.start(); playPause.setText(R.string.pause) }
                 savePlaybackState()
-            } catch (_: IllegalStateException) {
-            }
+            } catch (_: IllegalStateException) { }
         }
         toggleVideo.setOnClickListener {
             videoEnabled = !videoEnabled
             prefs.edit().putBoolean("video_enabled", videoEnabled).apply()
             updateVideoVisibility()
-            if (videoEnabled) startVideo() else {
-                try { videoView.stopPlayback() } catch (_: IllegalStateException) { }
-            }
+            if (videoEnabled) startVideo() else try { videoView.stopPlayback() } catch (_: Exception) { }
         }
         seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onStartTrackingTouch(bar: SeekBar?) {
-                userSeeking = true
-            }
+            override fun onStartTrackingTouch(bar: SeekBar?) { userSeeking = true }
             override fun onStopTrackingTouch(bar: SeekBar?) {
-                if (prepared) {
-                    try {
-                        player?.seekTo(bar?.progress ?: 0)
-                        savePlaybackState()
-                    } catch (_: IllegalStateException) {
-                    }
-                }
+                if (prepared) try { player?.seekTo(bar?.progress ?: 0); savePlaybackState() } catch (_: IllegalStateException) { }
                 userSeeking = false
             }
             override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) = Unit
@@ -168,84 +143,132 @@ class MainActivity : Activity() {
         updateVideoVisibility()
     }
 
+    private fun showMainMenu(anchor: View) {
+        val popup = PopupMenu(this, anchor)
+        popup.menu.add("Настройки визуализации")
+        popup.menu.add("Изменить обложку")
+        popup.menu.add("Импортировать музыку")
+        popup.menu.add("Выбрать видео")
+        popup.menu.add("Добавить текст песни")
+        popup.menu.add("Цвет фона")
+        popup.setOnMenuItemClickListener {
+            when (it.title.toString()) {
+                "Настройки визуализации" -> showVisualizerSettings()
+                "Изменить обложку" -> openPicker("image/*", REQUEST_ART)
+                "Импортировать музыку" -> openPicker("audio/*", REQUEST_AUDIO)
+                "Выбрать видео" -> openPicker("video/*", REQUEST_VIDEO)
+                "Добавить текст песни" -> openPicker("text/*", REQUEST_LYRICS)
+                "Цвет фона" -> showBackgroundPicker()
+            }
+            true
+        }
+        popup.show()
+    }
+
+    private fun showVisualizerSettings() {
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(42, 12, 42, 4) }
+        fun addSlider(label: String, key: String, maxValue: Int, default: Int, apply: (Int) -> Unit) {
+            panel.addView(TextView(this).apply { text = label; setTextColor(Color.WHITE) })
+            val bar = SeekBar(this).apply {
+                max = maxValue
+                progress = prefs.getInt(key, default)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: SeekBar?, value: Int, fromUser: Boolean) {
+                        prefs.edit().putInt(key, value).apply(); apply(value)
+                    }
+                    override fun onStartTrackingTouch(s: SeekBar?) {}
+                    override fun onStopTrackingTouch(s: SeekBar?) {}
+                })
+            }
+            panel.addView(bar)
+        }
+        addSlider("Чувствительность баса", "bass_sensitivity", 200, 100) { visualizerView.setSensitivity(it / 100f) }
+        addSlider("Скорость частиц", "particle_speed", 200, 100) { visualizerView.setParticleSpeed(it / 100f) }
+        addSlider("Интенсивность свечения", "glow", 200, 100) { visualizerView.setGlow(it / 100f) }
+        AlertDialog.Builder(this).setTitle("Настройки визуализации").setView(panel)
+            .setPositiveButton("Готово", null).show()
+    }
+
+    private fun showBackgroundPicker() {
+        val names = arrayOf("Ночной синий", "Чёрный", "Фиолетовый", "Бордовый", "Изумрудный")
+        val colors = intArrayOf(0xFF080D1B.toInt(), Color.BLACK, 0xFF180D2B.toInt(), 0xFF260B18.toInt(), 0xFF06251F.toInt())
+        AlertDialog.Builder(this).setTitle("Цвет фона").setItems(names) { _, which ->
+            prefs.edit().putInt("background", colors[which]).apply()
+            rootLayout.setBackgroundColor(colors[which])
+            visualizerView.setBackgroundTint(colors[which])
+        }.show()
+    }
+
     private fun openPicker(type: String, requestCode: Int) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            setType(type)
+            addCategory(Intent.CATEGORY_OPENABLE); setType(type)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, requestCode == REQUEST_AUDIO)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
         startActivityForResult(intent, requestCode)
     }
 
-    @Deprecated("Use Activity Result APIs when migrating to AndroidX")
+    @Deprecated("Legacy picker callback")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
-        try {
-            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        } catch (_: SecurityException) {
-        }
+        if (resultCode != RESULT_OK || data == null) return
+        val uris = mutableListOf<Uri>()
+        data.clipData?.let { clip -> for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri) }
+        data.data?.let { if (uris.isEmpty()) uris.add(it) }
+        if (uris.isEmpty()) return
+        uris.forEach { uri -> try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: SecurityException) { } }
         when (requestCode) {
             REQUEST_AUDIO -> {
-                audioUri = uri
-                savedPosition = 0
-                resumeAfterPrepare = false
-                prefs.edit().putString("audio_uri", uri.toString())
-                    .putInt("position", 0).putBoolean("was_playing", false).apply()
-                prepareAudio(uri, false)
+                playlist.addAll(uris)
+                prefs.edit().putString("audio_uri", uris.first().toString()).putInt("position", 0).putBoolean("was_playing", false).apply()
+                audioUri = uris.first(); savedPosition = 0; resumeAfterPrepare = false
+                prepareAudio(audioUri!!, false); renderPlaylist()
             }
-            REQUEST_VIDEO -> {
-                videoUri = uri
-                prefs.edit().putString("video_uri", uri.toString()).apply()
-                if (videoEnabled) startVideo()
+            REQUEST_VIDEO -> { videoUri = uris.first(); prefs.edit().putString("video_uri", videoUri.toString()).apply(); if (videoEnabled) startVideo() }
+            REQUEST_ART -> { artworkUri = uris.first(); prefs.edit().putString("art_uri", artworkUri.toString()).apply(); avatar.setImageURI(artworkUri) }
+            REQUEST_LYRICS -> try {
+                contentResolver.openInputStream(uris.first())?.bufferedReader()?.use { lyricsText.text = it.readText() }
+            } catch (_: Exception) { Toast.makeText(this, "Не удалось открыть текст", Toast.LENGTH_SHORT).show() }
+        }
+    }
+
+    private fun renderPlaylist() {
+        playlistPanel.removeAllViews()
+        if (playlist.isEmpty() && audioUri != null) playlist.add(audioUri!!)
+        if (playlist.isEmpty()) {
+            playlistPanel.addView(TextView(this).apply { text = "Плейлист пуст — импортируй музыку"; setTextColor(Color.WHITE) })
+        } else playlist.forEachIndexed { index, uri ->
+            val item = TextView(this).apply {
+                text = "♪  ${queryDisplayName(uri)}"
+                setTextColor(Color.WHITE); textSize = 13f; setPadding(12, 10, 12, 10)
+                setOnClickListener {
+                    audioUri = uri; savedPosition = 0
+                    prefs.edit().putString("audio_uri", uri.toString()).putInt("position", 0).apply()
+                    prepareAudio(uri, true)
+                }
             }
+            playlistPanel.addView(item)
         }
     }
 
     private fun prepareAudio(uri: Uri, autoPlay: Boolean) {
-        releaseAudio()
-        prepared = false
-        trackTitle.text = queryDisplayName(uri)
-        timeText.text = "00:00 / 00:00"
-        seekBar.progress = 0
-
-        val media = MediaPlayer()
-        player = media
+        releaseAudio(); prepared = false
+        trackTitle.text = queryDisplayName(uri); timeText.text = "00:00 / -00:00"; seekBar.progress = 0
+        val media = MediaPlayer(); player = media
         try {
             media.setDataSource(this, uri)
             media.setOnPreparedListener { ready ->
                 if (player !== ready) return@setOnPreparedListener
-                prepared = true
-                seekBar.max = ready.duration.coerceAtLeast(1)
+                prepared = true; seekBar.max = ready.duration.coerceAtLeast(1)
                 ready.seekTo(savedPosition.coerceIn(0, ready.duration.coerceAtLeast(0)))
-                if (autoPlay) {
-                    ready.start()
-                    playPause.setText(R.string.pause)
-                } else {
-                    playPause.setText(R.string.play)
-                }
-                attachVisualizer()
-                savePlaybackState()
+                if (autoPlay) { ready.start(); playPause.setText(R.string.pause) } else playPause.setText(R.string.play)
+                attachVisualizer(); savePlaybackState()
             }
-            media.setOnCompletionListener { completed ->
-                if (player === completed) {
-                    playPause.setText(R.string.play)
-                    savedPosition = 0
-                    try { completed.seekTo(0) } catch (_: IllegalStateException) { }
-                    savePlaybackState()
-                }
-            }
-            media.setOnErrorListener { _, what, extra ->
-                prepared = false
-                playPause.setText(R.string.play)
-                Toast.makeText(this, "Audio error: $what/$extra", Toast.LENGTH_LONG).show()
-                true
-            }
+            media.setOnCompletionListener { completed -> if (player === completed) { playPause.setText(R.string.play); savedPosition = 0; savePlaybackState() } }
+            media.setOnErrorListener { _, what, extra -> prepared = false; playPause.setText(R.string.play); Toast.makeText(this, "Audio error: $what/$extra", Toast.LENGTH_LONG).show(); true }
             media.prepareAsync()
         } catch (error: Exception) {
-            releaseAudio()
-            Toast.makeText(this, "Cannot open audio: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+            releaseAudio(); Toast.makeText(this, "Cannot open audio: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -259,57 +282,23 @@ class MainActivity : Activity() {
             effect.captureSize = Visualizer.getCaptureSizeRange()[1]
             effect.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
                 override fun onWaveFormDataCapture(v: Visualizer?, waveform: ByteArray?, samplingRate: Int) = Unit
-                override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, samplingRate: Int) {
-                    if (fft != null) visualizerView.onFftData(fft)
-                }
+                override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, samplingRate: Int) { if (fft != null) visualizerView.onFftData(fft) }
             }, Visualizer.getMaxCaptureRate() / 2, false, true)
-            effect.enabled = true
-            visualizer = effect
-        } catch (_: Exception) {
-            releaseVisualizer()
-        }
+            effect.enabled = true; visualizer = effect
+        } catch (_: Exception) { releaseVisualizer() }
     }
 
     private fun requestAudioPermissionIfNeeded() {
-        if (android.os.Build.VERSION.SDK_INT >= 23 &&
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_PERMISSION)
-        } else {
-            attachVisualizer()
-        }
+        else attachVisualizer()
     }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_PERMISSION &&
-            grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            attachVisualizer()
-        }
+        if (requestCode == REQUEST_PERMISSION && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) attachVisualizer()
     }
-
-    private fun releaseVisualizer() {
-        try {
-            visualizer?.enabled = false
-            visualizer?.release()
-        } catch (_: Exception) {
-        }
-        visualizer = null
-    }
-
-    private fun releaseAudio() {
-        releaseVisualizer()
-        try {
-            player?.release()
-        } catch (_: Exception) {
-        }
-        player = null
-        prepared = false
-        visualizerView.clearVisualizer()
-    }
+    private fun releaseVisualizer() { try { visualizer?.enabled = false; visualizer?.release() } catch (_: Exception) { }; visualizer = null }
+    private fun releaseAudio() { releaseVisualizer(); try { player?.release() } catch (_: Exception) { }; player = null; prepared = false; visualizerView.clearVisualizer() }
 
     private fun startVideo() {
         val uri = videoUri ?: return
@@ -317,36 +306,26 @@ class MainActivity : Activity() {
         updateVideoVisibility()
         try {
             videoView.setVideoURI(uri)
-            videoView.setOnPreparedListener { videoPlayer ->
-                videoPlayer.isLooping = true
-                if (videoEnabled) videoView.start()
-            }
-            videoView.setOnErrorListener { _, _, _ ->
-                Toast.makeText(this, "Cannot play this video", Toast.LENGTH_SHORT).show()
-                true
-            }
-        } catch (_: Exception) {
-            Toast.makeText(this, "Cannot open video", Toast.LENGTH_SHORT).show()
-        }
+            videoView.setOnPreparedListener { it.isLooping = true; if (videoEnabled) videoView.start() }
+            videoView.setOnErrorListener { _, _, _ -> Toast.makeText(this, "Cannot play this video", Toast.LENGTH_SHORT).show(); true }
+        } catch (_: Exception) { Toast.makeText(this, "Cannot open video", Toast.LENGTH_SHORT).show() }
     }
-
-    private fun updateVideoVisibility() {
-        videoView.visibility = if (videoEnabled) View.VISIBLE else View.GONE
-        toggleVideo.setText(if (videoEnabled) R.string.video_on else R.string.video_off)
-    }
+    private fun updateVideoVisibility() { videoView.visibility = if (videoEnabled) View.VISIBLE else View.GONE; toggleVideo.setText(if (videoEnabled) R.string.video_on else R.string.video_off) }
 
     private fun restorePreferences() {
         videoEnabled = prefs.getBoolean("video_enabled", false)
-        avatarX = prefs.getFloat("avatar_x", -1f)
-        avatarY = prefs.getFloat("avatar_y", -1f)
+        val bg = prefs.getInt("background", 0xFF080D1B.toInt())
+        rootLayout.setBackgroundColor(bg); visualizerView.setBackgroundTint(bg)
+        visualizerView.setSensitivity(prefs.getInt("bass_sensitivity", 100) / 100f)
+        visualizerView.setParticleSpeed(prefs.getInt("particle_speed", 100) / 100f)
+        visualizerView.setGlow(prefs.getInt("glow", 100) / 100f)
+        artworkUri = prefs.getString("art_uri", null)?.let { Uri.parse(it) }
+        artworkUri?.let { avatar.setImageURI(it) }
+        avatarX = prefs.getFloat("avatar_x", -1f); avatarY = prefs.getFloat("avatar_y", -1f)
         avatar.post {
-            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
-                avatarX >= 0f && avatarY >= 0f) {
+            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && avatarX >= 0f && avatarY >= 0f) {
                 val parent = avatar.parent as? View
-                if (parent != null) {
-                    avatar.x = avatarX.coerceIn(0f, (parent.width - avatar.width).coerceAtLeast(0).toFloat())
-                    avatar.y = avatarY.coerceIn(0f, (parent.height - avatar.height).coerceAtLeast(0).toFloat())
-                }
+                if (parent != null) { avatar.x = avatarX.coerceIn(0f, (parent.width - avatar.width).coerceAtLeast(0).toFloat()); avatar.y = avatarY.coerceIn(0f, (parent.height - avatar.height).coerceAtLeast(0).toFloat()) }
             }
         }
         updateVideoVisibility()
@@ -354,107 +333,38 @@ class MainActivity : Activity() {
 
     private fun setupAvatarDrag() {
         if (resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) return
-        var downX = 0f
-        var downY = 0f
-        var originX = 0f
-        var originY = 0f
+        var downX = 0f; var downY = 0f; var originX = 0f; var originY = 0f
         avatar.setOnTouchListener { view, event ->
             when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    downX = event.rawX
-                    downY = event.rawY
-                    originX = view.x
-                    originY = view.y
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val parent = view.parent as? View
-                    if (parent != null) {
-                        val maxX = (parent.width - view.width).coerceAtLeast(0).toFloat()
-                        val maxY = (parent.height - view.height).coerceAtLeast(0).toFloat()
-                        view.x = (originX + event.rawX - downX).coerceIn(0f, maxX)
-                        view.y = (originY + event.rawY - downY).coerceIn(0f, maxY)
-                    }
-                    true
-                }
-                MotionEvent.ACTION_UP -> {
-                    avatarX = view.x
-                    avatarY = view.y
-                    prefs.edit().putFloat("avatar_x", avatarX).putFloat("avatar_y", avatarY).apply()
-                    true
-                }
+                MotionEvent.ACTION_DOWN -> { downX = event.rawX; downY = event.rawY; originX = view.x; originY = view.y; true }
+                MotionEvent.ACTION_MOVE -> { val p = view.parent as? View; if (p != null) { view.x = (originX + event.rawX - downX).coerceIn(0f, (p.width-view.width).coerceAtLeast(0).toFloat()); view.y = (originY + event.rawY - downY).coerceIn(0f, (p.height-view.height).coerceAtLeast(0).toFloat()) }; true }
+                MotionEvent.ACTION_UP -> { avatarX=view.x; avatarY=view.y; prefs.edit().putFloat("avatar_x",avatarX).putFloat("avatar_y",avatarY).apply(); true }
                 else -> false
             }
         }
     }
 
     private fun queryDisplayName(uri: Uri): String {
-        var name = uri.lastPathSegment ?: getString(R.string.no_track)
-        var cursor: Cursor? = null
-        try {
-            cursor = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            if (cursor != null && cursor.moveToFirst()) {
-                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (index >= 0) name = cursor.getString(index) ?: name
-            }
-        } catch (_: Exception) {
-        } finally {
-            cursor?.close()
-        }
+        var name = uri.lastPathSegment ?: getString(R.string.no_track); var cursor: Cursor? = null
+        try { cursor = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null); if (cursor != null && cursor.moveToFirst()) { val i=cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME); if (i>=0) name=cursor.getString(i) ?: name } }
+        catch (_: Exception) { } finally { cursor?.close() }
         return name
     }
-
-    private fun formatTime(milliseconds: Int): String {
-        val seconds = milliseconds.coerceAtLeast(0) / 1000
-        return "%02d:%02d".format(seconds / 60, seconds % 60)
-    }
-
+    private fun formatTime(ms: Int): String { val s=ms.coerceAtLeast(0)/1000; return "%02d:%02d".format(s/60,s%60) }
     private fun savePlaybackState() {
-        val media = player
-        var position = savedPosition
-        var playing = resumeAfterPrepare
-        if (media != null && prepared) {
-            try {
-                position = media.currentPosition
-                playing = media.isPlaying
-            } catch (_: IllegalStateException) {
-            }
-        }
-        savedPosition = position
-        resumeAfterPrepare = playing
-        prefs.edit().putInt("position", position).putBoolean("was_playing", playing).apply()
+        val media=player; var pos=savedPosition; var playing=resumeAfterPrepare
+        if (media != null && prepared) try { pos=media.currentPosition; playing=media.isPlaying } catch (_: IllegalStateException) { }
+        savedPosition=pos; resumeAfterPrepare=playing
+        prefs.edit().putInt("position",pos).putBoolean("was_playing",playing).apply()
     }
-
     override fun onSaveInstanceState(outState: Bundle) {
-        savePlaybackState()
-        outState.putString("audio_uri", audioUri?.toString())
-        outState.putString("video_uri", videoUri?.toString())
-        outState.putInt("position", savedPosition)
-        outState.putBoolean("was_playing", resumeAfterPrepare)
-        super.onSaveInstanceState(outState)
+        savePlaybackState(); outState.putString("audio_uri",audioUri?.toString()); outState.putString("video_uri",videoUri?.toString()); outState.putString("art_uri",artworkUri?.toString()); outState.putInt("position",savedPosition); outState.putBoolean("was_playing",resumeAfterPrepare); super.onSaveInstanceState(outState)
     }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        savePlaybackState()
-        super.onConfigurationChanged(newConfig)
-        recreate()
-    }
-
-    override fun onPause() {
-        savePlaybackState()
-        super.onPause()
-    }
-
-    override fun onDestroy() {
-        handler.removeCallbacks(progressTask)
-        try { videoView.stopPlayback() } catch (_: Exception) { }
-        releaseAudio()
-        super.onDestroy()
-    }
+    override fun onConfigurationChanged(newConfig: Configuration) { savePlaybackState(); super.onConfigurationChanged(newConfig); recreate() }
+    override fun onPause() { savePlaybackState(); super.onPause() }
+    override fun onDestroy() { handler.removeCallbacks(progressTask); try { videoView.stopPlayback() } catch (_: Exception) { }; releaseAudio(); super.onDestroy() }
 
     companion object {
-        private const val REQUEST_AUDIO = 1001
-        private const val REQUEST_VIDEO = 1002
-        private const val REQUEST_PERMISSION = 1003
+        private const val REQUEST_AUDIO=1001; private const val REQUEST_VIDEO=1002; private const val REQUEST_PERMISSION=1003; private const val REQUEST_ART=1004; private const val REQUEST_LYRICS=1005
     }
 }
