@@ -69,7 +69,7 @@
                 android:id="@+id/playlistButton"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                android:src="@android:drawable/ic_media_library"
+                android:src="@android:drawable/ic_menu_agenda"
                 android:contentDescription="Библиотека"
                 android:background="@drawable/control_secondary"
                 android:tint="#E6F7FF"
