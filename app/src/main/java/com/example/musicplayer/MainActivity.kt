@@ -186,7 +186,8 @@ class MainActivity : Activity() {
             }
             panel.addView(bar)
         }
-        addSlider("Усиление баса (звук)", "bass_boost", 1000, 0) { setBassBoost(it) }\n        addSlider("Чувствительность диаграммы", "bass_sensitivity", 200, 100) { visualizerView.setSensitivity(it / 100f) }
+        addSlider("Усиление баса (звук)", "bass_boost", 1000, 0) { setBassBoost(it) }
+        addSlider("Чувствительность диаграммы", "bass_sensitivity", 200, 100) { visualizerView.setSensitivity(it / 100f) }
         addSlider("Скорость частиц", "particle_speed", 200, 100) { visualizerView.setParticleSpeed(it / 100f) }
         addSlider("Интенсивность свечения", "glow", 200, 100) { visualizerView.setGlow(it / 100f) }
         AlertDialog.Builder(this).setTitle("Настройки визуализации").setView(panel)
