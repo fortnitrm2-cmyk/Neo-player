@@ -135,8 +135,8 @@ class MainActivity : Activity() {
                 return@setOnClickListener
             }
             try {
-                if (media.isPlaying) { media.pause(); playPause.setText(R.string.play) }
-                else { media.start(); playPause.setText(R.string.pause) }
+                if (media.isPlaying) { media.pause(); if (videoPrepared && videoView.isPlaying) videoView.pause(); playPause.setText(R.string.play) }
+                else { media.start(); if (videoEnabled && videoPrepared) { videoView.seekTo(media.currentPosition); videoView.start() }; playPause.setText(R.string.pause) }
                 savePlaybackState()
             } catch (_: IllegalStateException) { }
         }
@@ -278,7 +278,8 @@ class MainActivity : Activity() {
                 prepared = true; seekBar.max = ready.duration.coerceAtLeast(1)
                 ready.seekTo(savedPosition.coerceIn(0, ready.duration.coerceAtLeast(0)))
                 if (autoPlay) { ready.start(); playPause.setText(R.string.pause) } else playPause.setText(R.string.play)
-                attachBassBoost(); attachVisualizer(); savePlaybackState()
+                if (videoEnabled && videoUri != null) startVideo()
+                attachBassBoost(); attachVisualizer(); updateLyrics(ready.currentPosition, ready.duration); savePlaybackState()
             }
             media.setOnCompletionListener { completed -> if (player === completed) { if (videoPrepared) { videoView.pause(); videoView.seekTo(0) }; playPause.setText(R.string.play); savedPosition = 0; updateLyrics(0, completed.duration); savePlaybackState() } }
             media.setOnErrorListener { _, what, extra -> prepared = false; playPause.setText(R.string.play); Toast.makeText(this, "Audio error: $what/$extra", Toast.LENGTH_LONG).show(); true }
@@ -409,7 +410,7 @@ class MainActivity : Activity() {
             display.append(lyricsLines[index])
             display.setSpan(ForegroundColorSpan(color), start, display.length, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE)
             if (sizeMarker == "active") display.setSpan(StyleSpan(Typeface.BOLD), start, display.length, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE)
-            display.append("\\n")
+            display.append("\n")
         }
         appendLine(current - 1, 0xFF778899.toInt(), "dim")
         appendLine(current, Color.WHITE, "active")
