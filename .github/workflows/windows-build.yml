@@ -30,6 +30,15 @@ jobs:
       - name: Build
         run: dotnet publish windows/NeoPlayer/NeoPlayer.csproj -c Release -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o artifacts/NeoPlayer-win-x64
 
+      - name: Dump XAML compiler diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path windows/NeoPlayer/obj -Recurse -Include output.json,input.json -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Host "===== $($_.FullName) ====="
+            Get-Content $_.FullName -Raw
+          }
+
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
