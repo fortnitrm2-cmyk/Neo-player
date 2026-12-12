@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Neo Player</string>
-    <string name="no_track">No track selected</string>
-    <string name="play">Play</string>
-    <string name="pause">Pause</string>
-    <string name="choose_music">Choose music</string>
-    <string name="choose_video">Choose video</string>
-    <string name="video_on">Video: ON</string>
-    <string name="video_off">Video: OFF</string>
+    <string name="no_track">Трек не выбран</string>
+    <string name="play">▶ ПУСК</string>
+    <string name="pause">Ⅱ ПАУЗА</string>
+    <string name="choose_music">＋ МУЗЫКА</string>
+    <string name="choose_video">＋ ВИДЕО</string>
+    <string name="video_on">ВИДЕО: ВКЛ</string>
+    <string name="video_off">ВИДЕО: ВЫКЛ</string>
 </resources>
