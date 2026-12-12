@@ -44,7 +44,7 @@
                     <ColumnDefinition Width="1.05*"/>
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Background="#E0122034" BorderBrush="#5548DDF2"
+                <Border Grid.Column="0" Background="#E0122034" BorderBrush="#775BEAF7"
                         BorderThickness="1" CornerRadius="24" Padding="20">
                     <Grid RowSpacing="14">
                         <Grid.RowDefinitions>
@@ -63,13 +63,13 @@
                                     VerticalAlignment="Center">
                                 <Grid>
                                     <Image x:Name="CoverImage" Stretch="UniformToFill" Opacity="0.82"/>
-                                    <Rectangle Fill="#66070B16"/>
+                                    <Rectangle Fill="#55070B16"/>
                                     <Rectangle>
                                         <Rectangle.Fill>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                <GradientStop Color="#10243D" Offset="0"/>
-                                                <GradientStop Color="#174E70" Offset="0.48"/>
-                                                <GradientStop Color="#251C50" Offset="1"/>
+                                                <GradientStop Color="#553B6F8A" Offset="0"/>
+                                                <GradientStop Color="#6652B6C8" Offset="0.48"/>
+                                                <GradientStop Color="#552D245E" Offset="1"/>
                                             </LinearGradientBrush>
                                         </Rectangle.Fill>
                                     </Rectangle>
