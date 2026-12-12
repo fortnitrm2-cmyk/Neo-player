@@ -13,6 +13,7 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.graphics.Typeface
 import android.media.MediaPlayer
+import android.media.MediaMetadataRetriever
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Visualizer
 import android.net.Uri
@@ -24,6 +25,10 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.*
 import kotlin.math.max
+import org.json.JSONArray
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 
 class MainActivity : Activity() {
     private lateinit var visualizerView: VisualizerView
@@ -49,6 +54,8 @@ class MainActivity : Activity() {
     private var lyricsLines = mutableListOf<String>()
     private var lyricTimesMs = mutableListOf<Long>()
     private var lyricsAreTimed = false
+    private var pendingLrc: String? = null
+    private var pendingLrcName: String = "lyrics.lrc"
     private var prepared = false
     private var userSeeking = false
     private var savedPosition = 0
@@ -127,7 +134,7 @@ class MainActivity : Activity() {
         }
         findViewById<Button>(R.id.chooseMusic).setOnClickListener { openPicker("audio/*", REQUEST_AUDIO) }
         findViewById<Button>(R.id.chooseVideo).setOnClickListener { openPicker("video/*", REQUEST_VIDEO) }
-        findViewById<Button>(R.id.chooseLyrics).setOnClickListener { openPicker("text/*", REQUEST_LYRICS) }
+        findViewById<Button>(R.id.chooseLyrics).setOnClickListener { showLyricsOptions() }
         playPause.setOnClickListener {
             val media = player
             if (media == null || !prepared) {
@@ -165,6 +172,7 @@ class MainActivity : Activity() {
         popup.menu.add("Импортировать музыку")
         popup.menu.add("Выбрать видео")
         popup.menu.add("Добавить текст песни")
+        popup.menu.add("Найти синхронизированный текст онлайн")
         popup.menu.add("Цвет фона")
         popup.setOnMenuItemClickListener {
             when (it.title.toString()) {
@@ -172,7 +180,8 @@ class MainActivity : Activity() {
                 "Изменить обложку" -> openPicker("image/*", REQUEST_ART)
                 "Импортировать музыку" -> openPicker("audio/*", REQUEST_AUDIO)
                 "Выбрать видео" -> openPicker("video/*", REQUEST_VIDEO)
-                "Добавить текст песни" -> openPicker("text/*", REQUEST_LYRICS)
+                "Добавить текст песни" -> showLyricsOptions()
+                "Найти синхронизированный текст онлайн" -> findLyricsOnline()
                 "Цвет фона" -> showBackgroundPicker()
             }
             true
@@ -228,6 +237,19 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK || data == null) return
+        if (requestCode == REQUEST_SAVE_LRC) {
+            val target = data.data ?: return
+            val content = pendingLrc ?: return
+            try {
+                contentResolver.openOutputStream(target)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(content) }
+                prefs.edit().putString("lyrics_raw", content).apply()
+                loadLyrics(content)
+                Toast.makeText(this, "LRC сохранён", Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                Toast.makeText(this, "Не удалось сохранить LRC", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         val uris = mutableListOf<Uri>()
         data.clipData?.let { clip -> for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri) }
         data.data?.let { if (uris.isEmpty()) uris.add(it) }
@@ -246,6 +268,123 @@ class MainActivity : Activity() {
                 contentResolver.openInputStream(uris.first())?.bufferedReader()?.use { raw -> val text = raw.readText(); prefs.edit().putString("lyrics_raw", text).apply(); loadLyrics(text) }
             } catch (_: Exception) { Toast.makeText(this, "Не удалось открыть текст", Toast.LENGTH_SHORT).show() }
         }
+    }
+
+    private fun showLyricsOptions() {
+        AlertDialog.Builder(this)
+            .setTitle("Текст песни")
+            .setItems(arrayOf("Открыть файл .LRC / .TXT", "Найти синхронизированный текст онлайн")) { _, which ->
+                if (which == 0) openPicker("text/*", REQUEST_LYRICS) else findLyricsOnline()
+            }
+            .show()
+    }
+
+    private fun findLyricsOnline() {
+        val uri = audioUri
+        if (uri == null) {
+            Toast.makeText(this, "Сначала выбери трек", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val retriever = MediaMetadataRetriever()
+        var title = queryDisplayName(uri).substringBeforeLast('.').trim()
+        var artist = ""
+        try {
+            retriever.setDataSource(this, uri)
+            title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() } ?: title
+            artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST).orEmpty()
+        } catch (_: Exception) {
+        } finally {
+            runCatching { retriever.release() }
+        }
+        if (title.isBlank()) {
+            Toast.makeText(this, "Не удалось определить название трека", Toast.LENGTH_LONG).show()
+            return
+        }
+        val searchTitle = title
+        val searchArtist = artist
+        val durationSeconds = if (prepared) runCatching { (player?.duration ?: 0) / 1000 }.getOrDefault(0) else 0
+        val progress = AlertDialog.Builder(this).setTitle("Поиск текста")
+            .setMessage("Ищем синхронизированный текст для «$searchTitle»…")
+            .setNegativeButton("Скрыть", null).create()
+        progress.show()
+        Thread {
+            var foundLrc: String? = null
+            var foundBy = ""
+            var errorMessage: String? = null
+            try {
+                val params = StringBuilder()
+                params.append("track_name=").append(URLEncoder.encode(searchTitle, "UTF-8"))
+                params.append("&q=").append(URLEncoder.encode(searchTitle, "UTF-8"))
+                if (searchArtist.isNotBlank()) params.append("&artist_name=").append(URLEncoder.encode(searchArtist, "UTF-8"))
+                val connection = URL("https://lrclib.net/api/search?$params").openConnection() as HttpURLConnection
+                connection.requestMethod = "GET"
+                connection.connectTimeout = 10000
+                connection.readTimeout = 15000
+                connection.setRequestProperty("User-Agent", "NeoPlayer/1.0 (https://github.com/fortnitrm2-cmyk/Neo-player)")
+                try {
+                    val status = connection.responseCode
+                    if (status == 200) {
+                        val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                        val records = JSONArray(body)
+                        var bestScore = Double.MAX_VALUE
+                        for (i in 0 until records.length()) {
+                            val item = records.optJSONObject(i) ?: continue
+                            val synced = item.optString("syncedLyrics").takeIf { it.isNotBlank() && it != "null" } ?: continue
+                            val candidateTitle = item.optString("trackName", searchTitle)
+                            val candidateArtist = item.optString("artistName", "")
+                            val candidateDuration = item.optInt("duration", 0)
+                            val durationPenalty = if (durationSeconds > 0 && candidateDuration > 0) kotlin.math.abs(candidateDuration - durationSeconds).toDouble() else 0.0
+                            val artistPenalty = if (searchArtist.isNotBlank() && !candidateArtist.equals(searchArtist, true)) 10000.0 else 0.0
+                            val titlePenalty = if (!candidateTitle.equals(searchTitle, true)) 5000.0 else 0.0
+                            val score = durationPenalty + artistPenalty + titlePenalty
+                            if (score < bestScore) {
+                                bestScore = score
+                                foundLrc = synced
+                                foundBy = if (candidateArtist.isBlank()) candidateTitle else "$candidateArtist — $candidateTitle"
+                            }
+                        }
+                        if (foundLrc == null) errorMessage = "Синхронизированный текст не найден."
+                    } else if (status == 429) {
+                        errorMessage = "Сервис временно ограничил запросы. Попробуй позже."
+                    } else {
+                        errorMessage = "Сервис текстов временно недоступен (HTTP $status)."
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (_: Exception) {
+                errorMessage = "Не удалось подключиться. Проверь интернет и попробуй ещё раз."
+            }
+            runOnUiThread {
+                progress.dismiss()
+                val result = foundLrc
+                if (result != null) {
+                    pendingLrc = result.trimEnd() + "\n"
+                    pendingLrcName = searchTitle.replace("/", "_").replace(":", "_").replace("?", "_") + ".lrc"
+                    prefs.edit().putString("lyrics_raw", pendingLrc).apply()
+                    loadLyrics(pendingLrc!!)
+                    AlertDialog.Builder(this)
+                        .setTitle("Текст найден")
+                        .setMessage("Найден синхронизированный текст: $foundBy. Сохранить файл .lrc?")
+                        .setPositiveButton("Сохранить .lrc") { _, _ -> savePendingLrc() }
+                        .setNegativeButton("Позже", null)
+                        .show()
+                } else {
+                    Toast.makeText(this, errorMessage ?: "Текст не найден", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
+    private fun savePendingLrc() {
+        if (pendingLrc == null) return
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TITLE, pendingLrcName)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        startActivityForResult(intent, REQUEST_SAVE_LRC)
     }
 
     private fun renderPlaylist() {
@@ -475,6 +614,6 @@ class MainActivity : Activity() {
     override fun onDestroy() { handler.removeCallbacks(progressTask); try { videoView.stopPlayback(); videoPrepared = false } catch (_: Exception) { }; releaseAudio(); super.onDestroy() }
 
     companion object {
-        private const val REQUEST_AUDIO=1001; private const val REQUEST_VIDEO=1002; private const val REQUEST_PERMISSION=1003; private const val REQUEST_ART=1004; private const val REQUEST_LYRICS=1005
+        private const val REQUEST_AUDIO=1001; private const val REQUEST_VIDEO=1002; private const val REQUEST_PERMISSION=1003; private const val REQUEST_ART=1004; private const val REQUEST_LYRICS=1005; private const val REQUEST_SAVE_LRC=1006
     }
 }
