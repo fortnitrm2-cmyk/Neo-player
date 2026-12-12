@@ -396,13 +396,13 @@ class MainActivity : Activity() {
 
     private fun updateLyrics(position: Int, duration: Int) {
         if (lyricsLines.isEmpty()) { lyricsText.text = "Добавь текст песни (.lrc для точной синхронизации)"; return }
-        if (!lyricsAreTimed && lyricTimesMs.isEmpty()) {
-            lyricTimesMs.clear()
-            val step = (duration.coerceAtLeast(lyricsLines.size * 1000) / lyricsLines.size).coerceAtLeast(1000).toLong()
-            lyricsLines.indices.forEach { lyricTimesMs.add(it * step) }
-        }
         var current = 0
-        for (i in lyricTimesMs.indices) if (position.toLong() >= lyricTimesMs[i]) current = i else break
+        if (lyricsAreTimed) {
+            for (i in lyricTimesMs.indices) if (position.toLong() >= lyricTimesMs[i]) current = i else break
+        } else if (duration > 0) {
+            current = ((position.toLong().coerceAtLeast(0) * lyricsLines.size) / duration)
+                .toInt().coerceIn(0, lyricsLines.lastIndex)
+        }
         val display = SpannableStringBuilder()
         fun appendLine(index: Int, color: Int, sizeMarker: String) {
             if (index !in lyricsLines.indices) return
