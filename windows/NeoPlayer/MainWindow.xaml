@@ -1,0 +1,215 @@
+<Window
+    x:Class="NeoPlayer.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="NEO PLAYER">
+    <Grid Background="#070B16">
+        <Canvas x:Name="FxCanvas" IsHitTestVisible="False"/>
+        <Ellipse x:Name="AmbientGlow" Width="680" Height="680" Fill="#1746DDF2"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.22"
+                 IsHitTestVisible="False"/>
+        <Grid Padding="28,20,28,22" RowSpacing="18">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="58"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="150"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" ColumnSpacing="18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="46" Height="46" CornerRadius="15" Background="#B51A2B40"
+                        BorderBrush="#6652D9EE" BorderThickness="1">
+                    <TextBlock Text="N" FontSize="24" FontWeight="Bold" Foreground="#75F2FF"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="NEO PLAYER" Foreground="#E9FCFF" FontSize="17"
+                               FontWeight="Bold" CharacterSpacing="180"/>
+                    <TextBlock Text="YOUR SOUND. YOUR SPACE." Foreground="#6F9EAE"
+                               FontSize="9" CharacterSpacing="220"/>
+                </StackPanel>
+                <Button Grid.Column="2" Content="＋  ADD MUSIC" Click="AddMusic_Click"
+                        Background="#B51A2B40" Foreground="#C9F8FF" BorderBrush="#6652D9EE"
+                        BorderThickness="1" CornerRadius="13" Padding="20,10"/>
+            </Grid>
+
+            <Grid Grid.Row="1" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.05*"/>
+                    <ColumnDefinition Width="1.55*"/>
+                    <ColumnDefinition Width="1.05*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="#E0122034" BorderBrush="#5548DDF2"
+                        BorderThickness="1" CornerRadius="24" Padding="20">
+                    <Grid RowSpacing="14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="NOW PLAYING" Foreground="#69DFF2" FontSize="10"
+                                   CharacterSpacing="220" HorizontalAlignment="Center"/>
+                        <Grid Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Width="270" Height="270">
+                            <Ellipse Fill="#3048DDF2" Width="270" Height="270" Opacity="0.55"/>
+                            <Ellipse Fill="#1748DDF2" Width="244" Height="244"/>
+                            <Border Width="218" Height="218" CornerRadius="34" BorderBrush="#8A70F4FF"
+                                    BorderThickness="1.5" HorizontalAlignment="Center"
+                                    VerticalAlignment="Center" ClipToBounds="True">
+                                <Grid>
+                                    <Rectangle>
+                                        <Rectangle.Fill>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#10243D" Offset="0"/>
+                                                <GradientStop Color="#174E70" Offset="0.48"/>
+                                                <GradientStop Color="#251C50" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                    <Ellipse Width="170" Height="170" Stroke="#8C68EAF6"
+                                             StrokeThickness="1.5" HorizontalAlignment="Center"
+                                             VerticalAlignment="Center"/>
+                                    <Ellipse Width="132" Height="132" Stroke="#B85BE4F2"
+                                             StrokeThickness="1" HorizontalAlignment="Center"
+                                             VerticalAlignment="Center"/>
+                                    <Ellipse Width="92" Height="92" Stroke="#A7A0F8FF"
+                                             StrokeThickness="1" HorizontalAlignment="Center"
+                                             VerticalAlignment="Center"/>
+                                    <Path Data="M 109,26 C 153,58 161,116 109,192 C 57,116 65,58 109,26 Z"
+                                          Fill="#5549DDF2" Stroke="#B5A4F8FF" StrokeThickness="1"/>
+                                    <Ellipse Width="16" Height="16" Fill="#D9F8FFFF"
+                                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <TextBlock Text="NEO" Foreground="#EAFBFF" FontSize="17"
+                                               FontWeight="Bold" CharacterSpacing="260"
+                                               HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                               Margin="0,0,0,17"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                        <TextBlock Grid.Row="2" Text="NEON SESSION  /  AUDIO" Foreground="#648A9C"
+                                   FontSize="9" CharacterSpacing="150" HorizontalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="1" Background="#E00C1728" BorderBrush="#5548DDF2"
+                        BorderThickness="1" CornerRadius="24" Padding="28">
+                    <Grid RowSpacing="18">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Spacing="7">
+                            <TextBlock Text="LISTENING EXPERIENCE" Foreground="#69DFF2"
+                                       FontSize="10" CharacterSpacing="220"/>
+                            <TextBlock x:Name="TrackTitle" Text="Choose your first track"
+                                       Foreground="#F4FCFF" FontSize="27" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="TrackArtist" Text="Your library is waiting"
+                                       Foreground="#7896A9" FontSize="14"/>
+                        </StackPanel>
+                        <Grid Grid.Row="1" VerticalAlignment="Center" RowSpacing="10">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <ProgressBar x:Name="TrackProgress" Value="0" Maximum="100"
+                                         Height="5" Background="#33445B70"
+                                         Foreground="#65E8F7"/>
+                            <Grid Grid.Row="1">
+                                <TextBlock x:Name="ElapsedText" Text="00:00" Foreground="#7896A9"
+                                           FontSize="10"/>
+                                <TextBlock x:Name="DurationText" Text="00:00" Foreground="#7896A9"
+                                           FontSize="10" HorizontalAlignment="Right"/>
+                            </Grid>
+                        </Grid>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center"
+                                    VerticalAlignment="Center" Spacing="18">
+                            <Button Content="Ⅱ" Click="PlayPause_Click" x:Name="PlayPauseButton"
+                                    Width="62" Height="62" CornerRadius="22"
+                                    Background="#65DDF2F7" Foreground="#07121F"
+                                    FontSize="24" FontWeight="Bold"/>
+                            <Button Content="■" Click="Stop_Click" Width="48" Height="48"
+                                    CornerRadius="17" Background="#B51A2B40"
+                                    Foreground="#DDFBFF" BorderBrush="#6652D9EE" BorderThickness="1"/>
+                        </StackPanel>
+                        <TextBlock Grid.Row="3" Text="REAL-TIME AUDIO RESPONSE" Foreground="#648A9C"
+                                   FontSize="9" CharacterSpacing="180" HorizontalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="2" Background="#E0122034" BorderBrush="#5548DDF2"
+                        BorderThickness="1" CornerRadius="24" Padding="18">
+                    <Grid RowSpacing="14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="YOUR LIBRARY" Foreground="#69DFF2" FontSize="10"
+                                       CharacterSpacing="200"/>
+                            <TextBlock Text="Playlist" Foreground="#E9FCFF" FontSize="22"
+                                       FontWeight="SemiBold" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <ListView x:Name="PlaylistView" Grid.Row="1" Background="Transparent"
+                                  BorderThickness="0" SelectionChanged="Playlist_SelectionChanged">
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Padding="7" ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="34"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="34" Height="34" CornerRadius="9"
+                                                Background="#3348DDF2">
+                                            <TextBlock Text="♫" Foreground="#78EAF8" FontSize="17"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="{Binding}"
+                                                   Foreground="#DDF5FC" FontSize="12"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                        <TextBlock Grid.Row="2" Text="MP3  ·  WAV  ·  FLAC  ·  M4A"
+                                   Foreground="#648A9C" FontSize="9" CharacterSpacing="90"/>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Border Grid.Row="2" Background="#D90D1A2B" BorderBrush="#5548DDF2"
+                    BorderThickness="1" CornerRadius="22" Padding="18,12">
+                <Grid ColumnSpacing="20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.4*"/>
+                        <ColumnDefinition Width="2*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Spacing="8">
+                        <TextBlock Text="LIVE FREQUENCY" Foreground="#69DFF2"
+                                   FontSize="9" CharacterSpacing="200"/>
+                        <Canvas x:Name="SpectrumCanvas" Height="72"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                        <TextBlock Text="LYRICS" Foreground="#69DFF2" FontSize="9"
+                                   CharacterSpacing="200"/>
+                        <TextBlock x:Name="LyricsText" Text="Your music. Your atmosphere."
+                                   Foreground="#DDF5FC" FontSize="18" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="Synced lyrics will appear here when available"
+                                   Foreground="#648A9C" FontSize="10"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
