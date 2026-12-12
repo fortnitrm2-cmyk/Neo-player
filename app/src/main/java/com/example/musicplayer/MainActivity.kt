@@ -89,6 +89,7 @@ class MainActivity : Activity() {
             ?: prefs.getString("video_uri", null)?.let { videoUri = Uri.parse(it) }
         state?.getString("art_uri")?.let { artworkUri = Uri.parse(it) }
             ?: prefs.getString("art_uri", null)?.let { artworkUri = Uri.parse(it) }
+        prefs.getString("lyrics_raw", null)?.let { loadLyrics(it) }
         if (storedAudio != null) {
             audioUri = Uri.parse(storedAudio)
             prepareAudio(audioUri!!, resumeAfterPrepare)
@@ -143,7 +144,7 @@ class MainActivity : Activity() {
             videoEnabled = !videoEnabled
             prefs.edit().putBoolean("video_enabled", videoEnabled).apply()
             updateVideoVisibility()
-            if (videoEnabled) startVideo() else try { videoView.stopPlayback() } catch (_: Exception) { }
+            if (videoEnabled) startVideo() else { videoPrepared = false; try { videoView.stopPlayback() } catch (_: Exception) { } }
         }
         seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onStartTrackingTouch(bar: SeekBar?) { userSeeking = true }
@@ -242,7 +243,7 @@ class MainActivity : Activity() {
             REQUEST_VIDEO -> { videoUri = uris.first(); videoEnabled = true; prefs.edit().putString("video_uri", videoUri.toString()).putBoolean("video_enabled", true).apply(); updateVideoVisibility(); startVideo() }
             REQUEST_ART -> { artworkUri = uris.first(); prefs.edit().putString("art_uri", artworkUri.toString()).apply(); avatar.setImageURI(artworkUri) }
             REQUEST_LYRICS -> try {
-                contentResolver.openInputStream(uris.first())?.bufferedReader()?.use { lyricsText.text = it.readText() }
+                contentResolver.openInputStream(uris.first())?.bufferedReader()?.use { raw -> val text = raw.readText(); prefs.edit().putString("lyrics_raw", text).apply(); loadLyrics(text) }
             } catch (_: Exception) { Toast.makeText(this, "Не удалось открыть текст", Toast.LENGTH_SHORT).show() }
         }
     }
