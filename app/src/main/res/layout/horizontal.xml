@@ -103,7 +103,7 @@
                         android:layout_width="190dp"
                         android:layout_height="190dp"
                         android:layout_gravity="center"
-                        android:src="@android:drawable/ic_menu_gallery"
+                        android:src="@drawable/neo_cover_art"
                         android:scaleType="centerCrop"
                         android:background="@drawable/cover_frame"
                         android:clipToOutline="true"
