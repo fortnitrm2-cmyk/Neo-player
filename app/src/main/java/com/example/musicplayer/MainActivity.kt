@@ -3,6 +3,7 @@ package com.example.musicplayer
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.ProgressDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -26,6 +27,11 @@ import android.view.View
 import android.widget.*
 import kotlin.math.max
 import org.json.JSONArray
+import dev.ffmpegkit.whisper.Whisper
+import kotlinx.coroutines.runBlocking
+import java.io.File
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -172,6 +178,7 @@ class MainActivity : Activity() {
         popup.menu.add("Импортировать музыку")
         popup.menu.add("Выбрать видео")
         popup.menu.add("Добавить текст песни")
+        popup.menu.add("Распознать песню офлайн (Whisper)")
         popup.menu.add("Найти синхронизированный текст онлайн")
         popup.menu.add("Цвет фона")
         popup.setOnMenuItemClickListener {
@@ -181,6 +188,7 @@ class MainActivity : Activity() {
                 "Импортировать музыку" -> openPicker("audio/*", REQUEST_AUDIO)
                 "Выбрать видео" -> openPicker("video/*", REQUEST_VIDEO)
                 "Добавить текст песни" -> showLyricsOptions()
+                "Распознать песню офлайн (Whisper)" -> transcribeSongOffline()
                 "Найти синхронизированный текст онлайн" -> findLyricsOnline()
                 "Цвет фона" -> showBackgroundPicker()
             }
@@ -273,10 +281,131 @@ class MainActivity : Activity() {
     private fun showLyricsOptions() {
         AlertDialog.Builder(this)
             .setTitle("Текст песни")
-            .setItems(arrayOf("Открыть файл .LRC / .TXT", "Найти синхронизированный текст онлайн")) { _, which ->
-                if (which == 0) openPicker("text/*", REQUEST_LYRICS) else findLyricsOnline()
+            .setItems(arrayOf("Распознать выбранную песню офлайн (Whisper)", "Открыть файл .LRC / .TXT", "Найти синхронизированный текст онлайн")) { _, which ->
+                when (which) {
+                    0 -> transcribeSongOffline()
+                    1 -> openPicker("text/*", REQUEST_LYRICS)
+                    else -> findLyricsOnline()
+                }
             }
             .show()
+    }
+
+    private fun transcribeSongOffline() {
+        val uri = audioUri
+        if (uri == null) {
+            Toast.makeText(this, "Сначала выбери MP3", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val displayName = queryDisplayName(uri)
+        val extension = displayName.substringAfterLast('.', "").lowercase()
+        if (extension !in setOf("mp3", "wav", "flac")) {
+            Toast.makeText(this, "Для распознавания выбери MP3, WAV или FLAC", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val modelDir = File(getExternalFilesDir(null), "models").apply { mkdirs() }
+        val modelFile = File(modelDir, "ggml-base.bin")
+        val progress = ProgressDialog(this).apply {
+            setTitle("Офлайн-распознавание")
+            setMessage(if (modelFile.exists()) "Подготовка Whisper…" else "Загрузка модели Whisper (около 142 МБ)…")
+            setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
+            setCancelable(false)
+            max = 100
+            show()
+        }
+
+        Thread {
+            var loadedModel: dev.ffmpegkit.whisper.WhisperModel? = null
+            try {
+                if (!modelFile.exists() || modelFile.length() < 100_000_000L) {
+                    val tempModel = File(modelDir, "ggml-base.bin.download")
+                    val connection = URL("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin").openConnection()
+                    connection.connectTimeout = 20000
+                    connection.readTimeout = 60000
+                    connection.getInputStream().use { input ->
+                        BufferedInputStream(input).use { source ->
+                            BufferedOutputStream(tempModel.outputStream()).use { output ->
+                                val buffer = ByteArray(64 * 1024)
+                                var total = 0L
+                                val expected = connection.contentLengthLong
+                                while (true) {
+                                    val count = source.read(buffer)
+                                    if (count < 0) break
+                                    output.write(buffer, 0, count)
+                                    total += count
+                                    if (expected > 0) {
+                                        val percent = ((total * 100) / expected).toInt().coerceIn(0, 100)
+                                        runOnUiThread { if (!isFinishing) progress.progress = percent }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (tempModel.length() < 100_000_000L) throw IllegalStateException("Файл модели загрузился не полностью")
+                    if (modelFile.exists()) modelFile.delete()
+                    if (!tempModel.renameTo(modelFile)) throw IllegalStateException("Не удалось сохранить модель")
+                }
+
+                val audioFile = File(cacheDir, "neo_transcribe_input.$extension")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    audioFile.outputStream().use { output -> input.copyTo(output) }
+                } ?: throw IllegalStateException("Не удалось прочитать аудиофайл")
+
+                runOnUiThread {
+                    if (!isFinishing) {
+                        progress.progress = 0
+                        progress.setMessage("Распознаём вокал на устройстве. Это может занять несколько минут…")
+                        progress.isIndeterminate = true
+                    }
+                }
+
+                val result = runBlocking {
+                    loadedModel = Whisper.loadModel(this@MainActivity, modelFile.absolutePath)
+                    Whisper.transcribe(loadedModel!!, audioFile.absolutePath)
+                }
+                val lrc = StringBuilder()
+                lrc.append("[ti:").append(displayName.substringBeforeLast('.')).append("]\n")
+                result.segments.forEach { segment ->
+                    val line = segment.text.trim()
+                    if (line.isNotEmpty()) {
+                        val centiseconds = (segment.startMs.coerceAtLeast(0L) / 10L)
+                        val minutes = centiseconds / 6000L
+                        val seconds = (centiseconds / 100L) % 60L
+                        val fraction = centiseconds % 100L
+                        lrc.append("[%02d:%02d.%02d]".format(minutes, seconds, fraction))
+                            .append(line).append("\n")
+                    }
+                }
+                if (lrc.isBlank()) throw IllegalStateException("Whisper не распознал текст в этой записи")
+                val outputLrc = lrc.toString()
+                runOnUiThread {
+                    if (!isFinishing) {
+                        progress.dismiss()
+                        pendingLrc = outputLrc
+                        pendingLrcName = displayName.substringBeforeLast('.').replace("/", "_") + ".lrc"
+                        prefs.edit().putString("lyrics_raw", outputLrc).apply()
+                        loadLyrics(outputLrc)
+                        AlertDialog.Builder(this)
+                            .setTitle("Распознавание завершено")
+                            .setMessage("Whisper создал черновик LRC с временными метками сегментов. Для песен распознавание вокала может ошибаться — проверь текст и синхронизацию перед сохранением.")
+                            .setPositiveButton("Сохранить .LRC") { _, _ -> savePendingLrc() }
+                            .setNegativeButton("Оставить в плеере", null)
+                            .show()
+                    }
+                }
+                audioFile.delete()
+            } catch (error: Exception) {
+                runOnUiThread {
+                    if (!isFinishing) {
+                        progress.dismiss()
+                        Toast.makeText(this, "Не удалось распознать аудио: ${error.localizedMessage ?: "ошибка модели"}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            } finally {
+                try { if (loadedModel != null) Whisper.releaseModel(loadedModel!!) } catch (_: Exception) { }
+            }
+        }.start()
     }
 
     private fun findLyricsOnline() {
