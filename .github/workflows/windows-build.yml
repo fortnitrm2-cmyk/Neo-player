@@ -1,0 +1,39 @@
+name: Windows Desktop Build
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Neo Player for Windows 11
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore windows/NeoPlayer/NeoPlayer.csproj
+
+      - name: Build
+        run: dotnet publish windows/NeoPlayer/NeoPlayer.csproj -c Release -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o artifacts/NeoPlayer-win-x64
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: neo-player-windows-x64
+          path: artifacts/NeoPlayer-win-x64/**
+          if-no-files-found: error
+          retention-days: 14
