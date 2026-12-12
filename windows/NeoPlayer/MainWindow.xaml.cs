@@ -9,6 +9,7 @@ using System.Collections.ObjectModel;
 using System.Numerics;
 using System.Text.RegularExpressions;
 using Windows.Media.Core;
+using Windows.UI;
 using Windows.Media.Playback;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
@@ -57,7 +58,7 @@ public sealed partial class MainWindow : Window
                 Width = 5, Height = 5, RadiusX = 2.5, RadiusY = 2.5,
                 Fill = new LinearGradientBrush
                 {
-                    StartPoint = new Vector2(0, 1), EndPoint = new Vector2(0, 0),
+                    StartPoint = new Windows.Foundation.Point(0, 1), EndPoint = new Windows.Foundation.Point(0, 0),
                     GradientStops =
                     {
                         new GradientStop { Color = Color.FromArgb(255, 53, 172, 220), Offset = 0 },
@@ -159,7 +160,7 @@ public sealed partial class MainWindow : Window
         {
             if (_paths.Contains(file.Path, StringComparer.OrdinalIgnoreCase)) continue;
             _paths.Add(file.Path);
-            _playlist.Add(Path.GetFileNameWithoutExtension(file.Name));
+            _playlist.Add(System.IO.Path.GetFileNameWithoutExtension(file.Name));
         }
         if (_currentIndex < 0 && _paths.Count > 0)
             await PlayTrackAsync(0);
