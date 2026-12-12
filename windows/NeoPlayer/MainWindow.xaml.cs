@@ -130,13 +130,30 @@ public sealed partial class MainWindow : Window
         double canvasWidth = Math.Max(1, FxCanvas.ActualWidth);
         double canvasHeight = Math.Max(1, FxCanvas.ActualHeight);
         double t = Environment.TickCount / 1000.0;
+        float bassEnergy = 0f;
+        if (spectrum is not null)
+        {
+            for (int band = 0; band < 7; band++) bassEnergy += spectrum[band];
+            bassEnergy /= 7f;
+        }
+
         for (int i = 0; i < _particles.Count; i++)
         {
-            double phase = i * 2.399 + t * (0.12 + _level * 0.7);
-            double radius = 0.12 + (i % 7) * 0.105;
-            Canvas.SetLeft(_particles[i], canvasWidth * (0.5 + Math.Cos(phase) * radius));
-            Canvas.SetTop(_particles[i], canvasHeight * (0.5 + Math.Sin(phase * 0.83) * radius));
-            _particles[i].Opacity = 0.025 + Math.Min(0.24, _level * (0.22 + (i % 5) * 0.035));
+            // Each particle follows its own frequency band, not just the master volume.
+            float bandEnergy = spectrum is not null ? spectrum[(i * 7) % spectrum.Length] : 0f;
+            double phase = i * 2.399 + t * (0.10 + _level * 0.42 + bandEnergy * 1.35);
+            double orbit = 0.075 + (i % 7) * 0.072 + bandEnergy * 0.19 + bassEnergy * 0.08;
+            double x = canvasWidth * (0.5 + Math.Cos(phase) * orbit);
+            double y = canvasHeight * (0.5 + Math.Sin(phase * 0.83) * orbit * 0.72)
+                       - bandEnergy * canvasHeight * 0.10;
+
+            double particleSize = 1.6 + bandEnergy * 7.5 + bassEnergy * 2.5;
+            _particles[i].Width = particleSize;
+            _particles[i].Height = particleSize;
+            Canvas.SetLeft(_particles[i], x);
+            Canvas.SetTop(_particles[i], y);
+            _particles[i].Opacity = 0.025 + Math.Min(0.58,
+                bandEnergy * 0.48 + bassEnergy * 0.12 + _level * 0.08);
         }
 
         if (_reader is not null && _reader.TotalTime.TotalSeconds > 0)
