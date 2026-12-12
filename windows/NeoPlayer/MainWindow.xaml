@@ -8,7 +8,7 @@
         <Ellipse x:Name="AmbientGlow" Width="680" Height="680" Fill="#1746DDF2"
                  HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.22"
                  IsHitTestVisible="False"/>
-        <Grid Padding="28,20,28,22" RowSpacing="18">
+        <Grid Margin="28,20,28,22" RowSpacing="18">
             <Grid.RowDefinitions>
                 <RowDefinition Height="58"/>
                 <RowDefinition Height="*"/>
@@ -62,6 +62,8 @@
                                     BorderThickness="1.5" HorizontalAlignment="Center"
                                     VerticalAlignment="Center" ClipToBounds="True">
                                 <Grid>
+                                    <Image x:Name="CoverImage" Stretch="UniformToFill" Opacity="0.82"/>
+                                    <Rectangle Fill="#66070B16"/>
                                     <Rectangle>
                                         <Rectangle.Fill>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -205,8 +207,22 @@
                         <TextBlock x:Name="LyricsText" Text="Your music. Your atmosphere."
                                    Foreground="#DDF5FC" FontSize="18" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="Synced lyrics will appear here when available"
+                        <TextBlock x:Name="NextLyricText" Text="Synced lyrics will appear here"
                                    Foreground="#648A9C" FontSize="10"/>
+                        <Button Content="OPEN .LRC" Click="LoadLyrics_Click" HorizontalAlignment="Left"
+                                Background="#B51A2B40" Foreground="#C9F8FF"
+                                BorderBrush="#6652D9EE" BorderThickness="1"
+                                Padding="12,5" FontSize="10"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="7">
+                        <TextBlock Text="VISUAL VIDEO" Foreground="#69DFF2" FontSize="9"
+                                   CharacterSpacing="180"/>
+                        <MediaPlayerElement x:Name="VideoElement" Height="82"
+                                            AreTransportControlsEnabled="False" AutoPlay="False"/>
+                        <Button Content="OPEN VIDEO" Click="LoadVideo_Click"
+                                Background="#B51A2B40" Foreground="#C9F8FF"
+                                BorderBrush="#6652D9EE" BorderThickness="1"
+                                Padding="10,5" FontSize="10"/>
                     </StackPanel>
                 </Grid>
             </Border>
