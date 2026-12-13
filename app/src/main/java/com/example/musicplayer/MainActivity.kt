@@ -3,6 +3,7 @@ package com.example.musicplayer
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Dialog
 import android.app.ProgressDialog
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -171,65 +172,138 @@ class MainActivity : Activity() {
         updateVideoVisibility()
     }
 
-    private fun showMainMenu(anchor: View) {
-        val popup = PopupMenu(this, anchor)
-        popup.menu.add("Настройки визуализации")
-        popup.menu.add("Изменить обложку")
-        popup.menu.add("Импортировать музыку")
-        popup.menu.add("Выбрать видео")
-        popup.menu.add("Добавить текст песни")
-        popup.menu.add("Распознать песню офлайн (Whisper)")
-        popup.menu.add("Найти синхронизированный текст онлайн")
-        popup.menu.add("Цвет фона")
-        popup.setOnMenuItemClickListener {
-            when (it.title.toString()) {
-                "Настройки визуализации" -> showVisualizerSettings()
-                "Изменить обложку" -> openPicker("image/*", REQUEST_ART)
-                "Импортировать музыку" -> openPicker("audio/*", REQUEST_AUDIO)
-                "Выбрать видео" -> openPicker("video/*", REQUEST_VIDEO)
-                "Добавить текст песни" -> showLyricsOptions()
-                "Распознать песню офлайн (Whisper)" -> transcribeSongOffline()
-                "Найти синхронизированный текст онлайн" -> findLyricsOnline()
-                "Цвет фона" -> showBackgroundPicker()
+    private fun neoPanel(title: String, subtitle: String): Pair<Dialog, LinearLayout> {
+        val dialog = Dialog(this)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(18), dp(20), dp(18))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(14, 19, 23))
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), Color.rgb(57, 75, 69))
             }
-            true
         }
-        popup.show()
+        panel.addView(TextView(this).apply {
+            text = title
+            setTextColor(Color.rgb(240, 247, 239))
+            textSize = 20f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        })
+        panel.addView(TextView(this).apply {
+            text = subtitle
+            setTextColor(Color.rgb(133, 153, 144))
+            textSize = 10f
+            letterSpacing = 0.12f
+            setPadding(0, dp(4), 0, dp(14))
+        })
+        dialog.setContentView(panel)
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            attributes = attributes.apply { dimAmount = 0.72f }
+            setLayout((resources.displayMetrics.widthPixels - dp(34)).coerceAtMost(dp(430)), android.view.WindowManager.LayoutParams.WRAP_CONTENT)
+        }
+        return dialog to panel
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun neoAction(panel: LinearLayout, label: String, detail: String? = null, action: () -> Unit) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(23, 31, 33))
+                cornerRadius = dp(15).toFloat()
+                setStroke(dp(1), Color.rgb(42, 59, 54))
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+        row.addView(TextView(this).apply {
+            text = label
+            setTextColor(Color.rgb(229, 241, 229))
+            textSize = 14f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        })
+        if (detail != null) row.addView(TextView(this).apply {
+            text = detail
+            setTextColor(Color.rgb(126, 148, 138))
+            textSize = 10f
+            setPadding(0, dp(3), 0, 0)
+        })
+        val lp = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
+        panel.addView(row, lp)
+    }
+
+    private fun showMainMenu(anchor: View) {
+        val (dialog, panel) = neoPanel("NEO CONTROL", "PLAYER TOOLS  /  PERSONALIZE YOUR SESSION")
+        neoAction(panel, "Настройки визуализации", "Бас, чувствительность, частицы и свечение") { dialog.dismiss(); showVisualizerSettings() }
+        neoAction(panel, "Изменить обложку", "Выбрать изображение для текущего трека") { dialog.dismiss(); openPicker("image/*", REQUEST_ART) }
+        neoAction(panel, "Импортировать музыку", "Добавить аудио в библиотеку") { dialog.dismiss(); openPicker("audio/*", REQUEST_AUDIO) }
+        neoAction(panel, "Выбрать видео", "Подключить визуальное сопровождение") { dialog.dismiss(); openPicker("video/*", REQUEST_VIDEO) }
+        neoAction(panel, "Добавить текст песни", "Открыть, распознать или найти текст") { dialog.dismiss(); showLyricsOptions() }
+        neoAction(panel, "Распознать песню офлайн", "Создать синхронизированный LRC через Whisper") { dialog.dismiss(); transcribeSongOffline() }
+        neoAction(panel, "Найти текст онлайн", "Поиск синхронизированных текстов") { dialog.dismiss(); findLyricsOnline() }
+        neoAction(panel, "Цвет фона", "Выбрать оформление рабочей области") { dialog.dismiss(); showBackgroundPicker() }
+        dialog.show()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(34)).coerceAtMost(dp(430)), -2)
     }
 
     private fun showVisualizerSettings() {
-        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(42, 12, 42, 4) }
+        val (dialog, panel) = neoPanel("SOUND REACTOR", "LIVE AUDIO VISUALIZER  /  TUNE THE RESPONSE")
         fun addSlider(label: String, key: String, maxValue: Int, default: Int, apply: (Int) -> Unit) {
-            panel.addView(TextView(this).apply { text = label; setTextColor(Color.WHITE) })
+            panel.addView(TextView(this).apply {
+                text = label.uppercase()
+                setTextColor(Color.rgb(216, 255, 118))
+                textSize = 10f
+                letterSpacing = 0.08f
+                setPadding(dp(2), dp(9), 0, dp(2))
+            })
             val bar = SeekBar(this).apply {
                 max = maxValue
                 progress = prefs.getInt(key, default)
+                progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(216, 255, 118))
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(54, 68, 61))
+                thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(240, 247, 239))
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar?, value: Int, fromUser: Boolean) {
-                        prefs.edit().putInt(key, value).apply(); apply(value)
+                        prefs.edit().putInt(key, value).apply()
+                        apply(value)
                     }
                     override fun onStartTrackingTouch(s: SeekBar?) {}
                     override fun onStopTrackingTouch(s: SeekBar?) {}
                 })
             }
-            panel.addView(bar)
+            panel.addView(bar, LinearLayout.LayoutParams(-1, dp(34)))
         }
-        addSlider("Усиление баса (звук)", "bass_boost", 1000, 0) { setBassBoost(it) }
-        addSlider("Чувствительность диаграммы", "bass_sensitivity", 200, 100) { visualizerView.setSensitivity(it / 100f) }
-        addSlider("Скорость частиц", "particle_speed", 200, 100) { visualizerView.setParticleSpeed(it / 100f) }
-        addSlider("Интенсивность свечения", "glow", 200, 100) { visualizerView.setGlow(it / 100f) }
-        AlertDialog.Builder(this).setTitle("Настройки визуализации").setView(panel)
-            .setPositiveButton("Готово", null).show()
+        addSlider("Bass response", "bass_boost", 1000, 0) { setBassBoost(it) }
+        addSlider("Spectrum sensitivity", "bass_sensitivity", 200, 100) { visualizerView.setSensitivity(it / 100f) }
+        addSlider("Particle motion", "particle_speed", 200, 100) { visualizerView.setParticleSpeed(it / 100f) }
+        addSlider("Glow intensity", "glow", 200, 100) { visualizerView.setGlow(it / 100f) }
+        neoAction(panel, "ГОТОВО", "Сохранить параметры и вернуться к плееру") { dialog.dismiss() }
+        dialog.show()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(34)).coerceAtMost(dp(430)), -2)
     }
 
     private fun showBackgroundPicker() {
         val names = arrayOf("Ночной синий", "Чёрный", "Фиолетовый", "Бордовый", "Изумрудный")
         val colors = intArrayOf(0xFF080D1B.toInt(), Color.BLACK, 0xFF180D2B.toInt(), 0xFF260B18.toInt(), 0xFF06251F.toInt())
-        AlertDialog.Builder(this).setTitle("Цвет фона").setItems(names) { _, which ->
-            prefs.edit().putInt("background", colors[which]).apply()
-            rootLayout.setBackgroundColor(colors[which])
-            visualizerView.setBackgroundTint(colors[which])
-        }.show()
+        val (dialog, panel) = neoPanel("ATMOSPHERE", "CHOOSE YOUR PLAYER BACKGROUND")
+        names.forEachIndexed { index, name ->
+            neoAction(panel, name) {
+                prefs.edit().putInt("background", colors[index]).apply()
+                rootLayout.setBackgroundColor(colors[index])
+                visualizerView.setBackgroundTint(colors[index])
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(34)).coerceAtMost(dp(430)), -2)
     }
 
     private fun openPicker(type: String, requestCode: Int) {
