@@ -644,6 +644,39 @@ class MainActivity : Activity() {
         renderLibraryTracks()
     }
 
+    private fun openMusicSourceSearch(source: String) {
+        val query = librarySearchQuery.trim()
+        if (query.isBlank()) {
+            Toast.makeText(this, "Сначала введи название трека или исполнителя в поиск", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val encoded = Uri.encode(query)
+        val packageName: String
+        val appUri: Uri
+        val webUri: Uri
+        when (source) {
+            "spotify" -> {
+                packageName = "com.spotify.music"
+                appUri = Uri.parse("spotify:search:$encoded")
+                webUri = Uri.parse("https://open.spotify.com/search/$encoded")
+            }
+            else -> {
+                packageName = "com.google.android.apps.youtube.music"
+                appUri = Uri.parse("https://music.youtube.com/search?q=$encoded")
+                webUri = appUri
+            }
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, appUri).setPackage(packageName))
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, webUri))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Не удалось открыть источник. Проверь, установлено ли приложение.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     private fun showPlayerScreen() {
         libraryOverlay?.visibility = View.GONE
         playerContent?.visibility = View.VISIBLE
@@ -746,6 +779,27 @@ class MainActivity : Activity() {
             })
         }
         screen.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) })
+
+        val sourceLabel = TextView(this).apply {
+            text = "ИСКАТЬ НА МУЗЫКАЛЬНЫХ ПЛОЩАДКАХ"
+            setTextColor(Color.rgb(174, 158, 192))
+            textSize = 9f
+            letterSpacing = 0.12f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(2), dp(10), 0, dp(5))
+        }
+        screen.addView(sourceLabel, LinearLayout.LayoutParams(-1, -2))
+        val sources = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val spotifySearch = libraryModeButton("♫  SPOTIFY")
+        spotifySearch.setOnClickListener { openMusicSourceSearch("spotify") }
+        val youtubeMusicSearch = libraryModeButton("▶  YOUTUBE MUSIC")
+        youtubeMusicSearch.setOnClickListener { openMusicSourceSearch("youtube_music") }
+        sources.addView(spotifySearch, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(7) })
+        sources.addView(youtubeMusicSearch, LinearLayout.LayoutParams(0, dp(42), 1f))
+        screen.addView(sources, LinearLayout.LayoutParams(-1, dp(44)))
 
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         repeatButton = libraryModeButton("")
