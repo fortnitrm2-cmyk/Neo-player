@@ -210,13 +210,6 @@
                     android:background="@drawable/inner_surface"
                     android:padding="7dp"
                     android:visibility="gone" />
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:text="Открой библиотеку кнопкой сверху"
-                    android:textColor="#82908D"
-                    android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
 
