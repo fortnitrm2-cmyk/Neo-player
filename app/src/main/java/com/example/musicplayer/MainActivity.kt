@@ -196,20 +196,20 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(18), dp(20), dp(18))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(14, 19, 23))
+                setColor(Color.rgb(24, 16, 35))
                 cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), Color.rgb(57, 75, 69))
+                setStroke(dp(1), Color.rgb(69, 49, 91))
             }
         }
         panel.addView(TextView(this).apply {
             text = title
-            setTextColor(Color.rgb(240, 247, 239))
+            setTextColor(Color.rgb(246, 239, 255))
             textSize = 20f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
         })
         panel.addView(TextView(this).apply {
             text = subtitle
-            setTextColor(Color.rgb(133, 153, 144))
+            setTextColor(Color.rgb(164, 144, 187))
             textSize = 10f
             letterSpacing = 0.12f
             setPadding(0, dp(4), 0, dp(14))
@@ -231,9 +231,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(23, 31, 33))
+                setColor(Color.rgb(42, 29, 58))
                 cornerRadius = dp(15).toFloat()
-                setStroke(dp(1), Color.rgb(42, 59, 54))
+                setStroke(dp(1), Color.rgb(54, 38, 73))
             }
             isClickable = true
             isFocusable = true
@@ -241,13 +241,13 @@ class MainActivity : Activity() {
         }
         row.addView(TextView(this).apply {
             text = label
-            setTextColor(Color.rgb(229, 241, 229))
+            setTextColor(Color.rgb(235, 220, 255))
             textSize = 14f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         })
         if (detail != null) row.addView(TextView(this).apply {
             text = detail
-            setTextColor(Color.rgb(126, 148, 138))
+            setTextColor(Color.rgb(157, 137, 181))
             textSize = 10f
             setPadding(0, dp(3), 0, 0)
         })
@@ -275,7 +275,7 @@ class MainActivity : Activity() {
         fun addSlider(label: String, key: String, maxValue: Int, default: Int, apply: (Int) -> Unit) {
             panel.addView(TextView(this).apply {
                 text = label.uppercase()
-                setTextColor(Color.rgb(216, 255, 118))
+                setTextColor(Color.rgb(190, 112, 255))
                 textSize = 10f
                 letterSpacing = 0.08f
                 setPadding(dp(2), dp(9), 0, dp(2))
@@ -283,9 +283,9 @@ class MainActivity : Activity() {
             val bar = SeekBar(this).apply {
                 max = maxValue
                 progress = prefs.getInt(key, default)
-                progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(216, 255, 118))
+                progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(190, 112, 255))
                 progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(54, 68, 61))
-                thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(240, 247, 239))
+                thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(246, 239, 255))
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar?, value: Int, fromUser: Boolean) {
                         prefs.edit().putInt(key, value).apply()
@@ -652,7 +652,7 @@ class MainActivity : Activity() {
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
-            setBackgroundColor(Color.rgb(7, 10, 15))
+            setBackgroundColor(Color.rgb(17, 12, 27))
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -661,27 +661,27 @@ class MainActivity : Activity() {
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         brand.addView(TextView(this).apply {
             text = "NEO PLAYER"
-            setTextColor(Color.rgb(244, 247, 241))
+            setTextColor(Color.rgb(248, 243, 255))
             textSize = 19f
             letterSpacing = 0.16f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
         })
         brand.addView(TextView(this).apply {
             text = "YOUR PERSONAL SOUNDSPACE"
-            setTextColor(Color.rgb(99, 230, 208))
+            setTextColor(Color.rgb(216, 174, 255))
             textSize = 9f
             letterSpacing = 0.14f
         })
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val importButton = TextView(this).apply {
             text = "＋  ДОБАВИТЬ"
-            setTextColor(Color.rgb(13, 19, 13))
+            setTextColor(Color.rgb(255, 255, 255))
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
             gravity = android.view.Gravity.CENTER
             setPadding(dp(14), dp(11), dp(14), dp(11))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(216, 255, 118))
+                setColor(Color.rgb(190, 112, 255))
                 cornerRadius = dp(14).toFloat()
             }
             setOnClickListener { openPicker("audio/*", REQUEST_AUDIO) }
@@ -693,27 +693,27 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(17), dp(17), dp(17), dp(16))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(16, 25, 27))
+                setColor(Color.rgb(34, 22, 49))
                 cornerRadius = dp(22).toFloat()
-                setStroke(dp(1), Color.rgb(49, 77, 69))
+                setStroke(dp(1), Color.rgb(81, 55, 111))
             }
         }
         hero.addView(TextView(this).apply {
             text = "ТВОЯ МУЗЫКА"
-            setTextColor(Color.rgb(244, 247, 241))
+            setTextColor(Color.rgb(248, 243, 255))
             textSize = 25f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             letterSpacing = 0.04f
         })
         hero.addView(TextView(this).apply {
             text = "Вся коллекция — в одном месте. Выбери трек, чтобы открыть плеер."
-            setTextColor(Color.rgb(151, 170, 160))
+            setTextColor(Color.rgb(174, 158, 192))
             textSize = 12f
             setPadding(0, dp(5), 0, dp(10))
         })
         val stats = TextView(this).apply {
             text = "LOCAL COLLECTION  •  ${playlist.size} TRACKS"
-            setTextColor(Color.rgb(99, 230, 208))
+            setTextColor(Color.rgb(216, 174, 255))
             textSize = 9f
             letterSpacing = 0.12f
             typeface = Typeface.DEFAULT_BOLD
@@ -724,15 +724,15 @@ class MainActivity : Activity() {
 
         val search = EditText(this).apply {
             hint = "Поиск по названию трека…"
-            setHintTextColor(Color.rgb(112, 132, 124))
-            setTextColor(Color.rgb(240, 247, 239))
+            setHintTextColor(Color.rgb(132, 115, 157))
+            setTextColor(Color.rgb(246, 239, 255))
             textSize = 13f
             setSingleLine(true)
             setPadding(dp(15), 0, dp(15), 0)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(15, 21, 25))
+                setColor(Color.rgb(27, 18, 40))
                 cornerRadius = dp(15).toFloat()
-                setStroke(dp(1), Color.rgb(42, 59, 54))
+                setStroke(dp(1), Color.rgb(54, 38, 73))
             }
             setText(librarySearchQuery)
             addTextChangedListener(object : android.text.TextWatcher {
@@ -768,14 +768,14 @@ class MainActivity : Activity() {
         }
         section.addView(TextView(this).apply {
             text = activePlaylistName?.uppercase() ?: "ВСЕ ТРЕКИ"
-            setTextColor(Color.rgb(216, 255, 118))
+            setTextColor(Color.rgb(190, 112, 255))
             textSize = 10f
             letterSpacing = 0.15f
             typeface = Typeface.DEFAULT_BOLD
         }, LinearLayout.LayoutParams(0, dp(38), 1f))
         section.addView(TextView(this).apply {
             text = "Нажми на трек для воспроизведения"
-            setTextColor(Color.rgb(112, 132, 124))
+            setTextColor(Color.rgb(132, 115, 157))
             textSize = 9f
         })
         screen.addView(section)
@@ -793,9 +793,9 @@ class MainActivity : Activity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
             setPadding(dp(13), dp(9), dp(13), dp(9))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(18, 28, 29))
+                setColor(Color.rgb(30, 20, 43))
                 cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), Color.rgb(59, 88, 75))
+                setStroke(dp(1), Color.rgb(89, 60, 121))
             }
             setOnClickListener { if (audioUri != null) showPlayerScreen() }
         }
@@ -803,21 +803,21 @@ class MainActivity : Activity() {
         nowPlaying.addView(TextView(this).apply {
             text = "♫"
             textSize = 23f
-            setTextColor(Color.rgb(216, 255, 118))
+            setTextColor(Color.rgb(190, 112, 255))
         })
         val nowText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, 0, 0) }
         nowText.addView(TextView(this).apply {
             text = "СЕЙЧАС ИГРАЕТ"
             textSize = 8f
             letterSpacing = 0.12f
-            setTextColor(Color.rgb(99, 230, 208))
+            setTextColor(Color.rgb(216, 174, 255))
         })
         nowText.addView(TextView(this).apply {
             text = audioUri?.let { queryDisplayName(it) } ?: "Выбери свой первый трек"
             textSize = 12f
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-            setTextColor(Color.rgb(240, 247, 239))
+            setTextColor(Color.rgb(246, 239, 255))
             tag = "now_playing_title"
         })
         nowPlaying.addView(nowText, LinearLayout.LayoutParams(0, -2, 1f))
@@ -825,25 +825,25 @@ class MainActivity : Activity() {
             text = "ОТКРЫТЬ  ›"
             textSize = 9f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(216, 255, 118))
+            setTextColor(Color.rgb(190, 112, 255))
         })
         screen.addView(nowPlaying, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(8) })
         return screen
     }
 
     private fun libraryModeButton(label: String): TextView = TextView(this).apply {
-        text = label; gravity = android.view.Gravity.CENTER; setTextColor(Color.rgb(216, 255, 118))
+        text = label; gravity = android.view.Gravity.CENTER; setTextColor(Color.rgb(190, 112, 255))
         textSize = 10f; typeface = Typeface.DEFAULT_BOLD
         background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(Color.rgb(17, 26, 28)); cornerRadius = dp(13).toFloat(); setStroke(dp(1), Color.rgb(54, 77, 67))
+            setColor(Color.rgb(31, 21, 45)); cornerRadius = dp(13).toFloat(); setStroke(dp(1), Color.rgb(73, 49, 99))
         }
     }
 
     private fun updateModeButtons() {
         repeatButton?.text = when (repeatMode) { 1 -> "↻  ПОВТОР ТРЕКА"; 2 -> "↻  ПОВТОР СПИСКА"; else -> "↻  ПОВТОР: ВЫКЛ" }
         shuffleButton?.text = if (shuffleEnabled) "⤨  SHUFFLE: ON" else "⤨  SHUFFLE: OFF"
-        repeatButton?.setTextColor(if (repeatMode == 0) Color.rgb(145, 164, 154) else Color.rgb(216, 255, 118))
-        shuffleButton?.setTextColor(if (shuffleEnabled) Color.rgb(99, 230, 208) else Color.rgb(145, 164, 154))
+        repeatButton?.setTextColor(if (repeatMode == 0) Color.rgb(150, 132, 171) else Color.rgb(190, 112, 255))
+        shuffleButton?.setTextColor(if (shuffleEnabled) Color.rgb(216, 174, 255) else Color.rgb(150, 132, 171))
     }
 
     private fun persistUserPlaylists() {
@@ -922,7 +922,7 @@ class MainActivity : Activity() {
             list.addView(TextView(this).apply {
                 text = if (playlist.isEmpty()) "Твоя библиотека пока пуста\nДобавь музыку с устройства — треки появятся здесь." else "По запросу ничего не найдено."
                 gravity = android.view.Gravity.CENTER
-                setTextColor(Color.rgb(145, 164, 154))
+                setTextColor(Color.rgb(150, 132, 171))
                 textSize = 13f
                 setPadding(dp(20), dp(34), dp(20), dp(34))
             })
@@ -935,7 +935,7 @@ class MainActivity : Activity() {
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setPadding(dp(13), dp(10), dp(13), dp(10))
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(if (selected) Color.rgb(24, 39, 35) else Color.rgb(14, 19, 23))
+                    setColor(if (selected) Color.rgb(24, 39, 35) else Color.rgb(24, 16, 35))
                     cornerRadius = dp(15).toFloat()
                     setStroke(dp(1), if (selected) Color.rgb(112, 145, 83) else Color.rgb(35, 47, 45))
                 }
@@ -958,7 +958,7 @@ class MainActivity : Activity() {
                 text = "♫"
                 gravity = android.view.Gravity.CENTER
                 textSize = 22f
-                setTextColor(Color.rgb(216, 255, 118))
+                setTextColor(Color.rgb(190, 112, 255))
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(Color.rgb(29, 43, 39))
                     cornerRadius = dp(11).toFloat()
@@ -976,7 +976,7 @@ class MainActivity : Activity() {
             })
             labels.addView(TextView(this).apply {
                 text = if (selected) "NOW PLAYING  •  SELECTED" else "LOCAL AUDIO  •  TAP TO PLAY"
-                setTextColor(if (selected) Color.rgb(99, 230, 208) else Color.rgb(117, 137, 128))
+                setTextColor(if (selected) Color.rgb(216, 174, 255) else Color.rgb(117, 137, 128))
                 textSize = 8f
                 letterSpacing = 0.06f
                 setPadding(0, dp(3), 0, 0)
@@ -985,7 +985,7 @@ class MainActivity : Activity() {
             row.addView(TextView(this).apply {
                 text = if (selected && player?.isPlaying == true) "Ⅱ" else "▶"
                 textSize = 16f
-                setTextColor(Color.rgb(216, 255, 118))
+                setTextColor(Color.rgb(190, 112, 255))
             })
             list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
         }
