@@ -403,7 +403,14 @@ class MainActivity : Activity() {
         slider("Реверберация", "reverb_level", 1000, prefs.getInt("reverb_level", 0)) { value ->
             try {
                 if (presetReverb == null && prepared) attachSpatialEffects()
-                presetReverb?.setStrength(value.toShort())
+                presetReverb?.preset = when {
+                    value < 100 -> PresetReverb.PRESET_NONE
+                    value < 300 -> PresetReverb.PRESET_SMALLROOM
+                    value < 500 -> PresetReverb.PRESET_MEDIUMROOM
+                    value < 700 -> PresetReverb.PRESET_LARGEROOM
+                    value < 850 -> PresetReverb.PRESET_MEDIUMHALL
+                    else -> PresetReverb.PRESET_LARGEHALL
+                }
                 presetReverb?.enabled = value > 0
             } catch (_: Exception) { }
         }
@@ -1412,10 +1419,16 @@ class MainActivity : Activity() {
         try {
             presetReverb?.release()
             presetReverb = PresetReverb(0, media.audioSessionId).also {
-                it.preset = PresetReverb.PRESET_NONE
-                it.enabled = prefs.getInt("reverb_level", 0) > 0
-                it.setPreset(PresetReverb.PRESET_NONE)
-                it.setStrength(prefs.getInt("reverb_level", 0).coerceIn(0, 1000).toShort())
+                val level = prefs.getInt("reverb_level", 0).coerceIn(0, 1000)
+                it.preset = when {
+                    level < 100 -> PresetReverb.PRESET_NONE
+                    level < 300 -> PresetReverb.PRESET_SMALLROOM
+                    level < 500 -> PresetReverb.PRESET_MEDIUMROOM
+                    level < 700 -> PresetReverb.PRESET_LARGEROOM
+                    level < 850 -> PresetReverb.PRESET_MEDIUMHALL
+                    else -> PresetReverb.PRESET_LARGEHALL
+                }
+                it.enabled = level > 0
             }
         } catch (_: Exception) { presetReverb = null }
     }
