@@ -66,6 +66,7 @@ class MainActivity : Activity() {
     private var libraryOverlay: View? = null
     private var libraryTrackList: LinearLayout? = null
     private var librarySearchQuery: String = ""
+    private var libraryTab: String = "home"
     private val externalMusicLinks = mutableListOf<ExternalMusicLink>()
     private var player: MediaPlayer? = null
     private var visualizer: Visualizer? = null
@@ -973,6 +974,7 @@ class MainActivity : Activity() {
                 setStroke(dp(1), Color.rgb(54, 38, 73))
             }
             setText(librarySearchQuery)
+            tag = "neo_library_search"
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -1100,6 +1102,36 @@ class MainActivity : Activity() {
             setTextColor(Color.rgb(190, 112, 255))
         })
         screen.addView(nowPlaying, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(8) })
+
+        val bottomNav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, dp(8), 0, 0)
+        }
+        listOf("home" to "⌂\nГЛАВНАЯ", "search" to "⌕\nПОИСК", "library" to "▤\nМОЯ МУЗЫКА", "profile" to "◉\nПРОФИЛЬ").forEach { (tab, label) ->
+            val item = TextView(this).apply {
+                text = label
+                gravity = android.view.Gravity.CENTER
+                textSize = 9f
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, dp(5), 0, dp(5))
+                setOnClickListener {
+                    libraryTab = tab
+                    if (tab == "search") {
+                        librarySearchQuery = ""
+                        (screen.findViewWithTag<EditText>("neo_library_search"))?.setText("")
+                    }
+                    renderLibraryTracks()
+                    bottomNav.children.forEach { child ->
+                        (child as? TextView)?.setTextColor(if (child.tag == libraryTab) Color.rgb(216, 174, 255) else Color.rgb(132, 115, 157))
+                    }
+                }
+                tag = tab
+                setTextColor(if (tab == libraryTab) Color.rgb(216, 174, 255) else Color.rgb(132, 115, 157))
+            }
+            bottomNav.addView(item, LinearLayout.LayoutParams(0, dp(52), 1f))
+        }
+        screen.addView(bottomNav, LinearLayout.LayoutParams(-1, dp(54)))
         return screen
     }
 
@@ -1182,6 +1214,95 @@ class MainActivity : Activity() {
     private fun renderLibraryTracks() {
         val list = libraryTrackList ?: return
         list.removeAllViews()
+        if (libraryTab == "home") {
+            fun heading(value: String) {
+                list.addView(TextView(this).apply {
+                    text = value
+                    setTextColor(Color.rgb(216, 174, 255))
+                    textSize = 11f
+                    typeface = Typeface.DEFAULT_BOLD
+                    letterSpacing = 0.12f
+                    setPadding(dp(2), dp(15), 0, dp(8))
+                })
+            }
+            fun tile(title: String, subtitle: String, glyph: String, action: () -> Unit) {
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    setPadding(dp(14), dp(13), dp(14), dp(13))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.rgb(30, 20, 43))
+                        cornerRadius = dp(17).toFloat()
+                        setStroke(dp(1), Color.rgb(69, 49, 91))
+                    }
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { action() }
+                }
+                card.addView(TextView(this).apply {
+                    text = glyph
+                    textSize = 25f
+                    setTextColor(Color.rgb(216, 174, 255))
+                    gravity = android.view.Gravity.CENTER
+                }, LinearLayout.LayoutParams(dp(42), dp(42)))
+                val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, 0, 0) }
+                labels.addView(TextView(this).apply { text = title; setTextColor(Color.WHITE); textSize = 14f; typeface = Typeface.DEFAULT_BOLD })
+                labels.addView(TextView(this).apply { text = subtitle; setTextColor(Color.rgb(174, 158, 192)); textSize = 10f; setPadding(0, dp(3), 0, 0) })
+                card.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+                card.addView(TextView(this).apply { text = "›"; textSize = 23f; setTextColor(Color.rgb(190, 112, 255)) })
+                list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
+            }
+            heading("ТВОЁ ПРОСТРАНСТВО")
+            tile("Продолжить слушать", audioUri?.let { queryDisplayName(it) } ?: "Добавь музыку с устройства", "♫") {
+                if (audioUri != null) showPlayerScreen() else openPicker("audio/*", REQUEST_AUDIO)
+            }
+            tile("Моя библиотека", "${playlist.size} локальных треков · ${userPlaylists.size} плейлистов", "▤") {
+                libraryTab = "library"; renderLibraryTracks()
+            }
+            heading("ОТКРОЙ НОВУЮ МУЗЫКУ")
+            tile("Поиск музыки", "Ищи и открывай треки на подключённых площадках", "⌕") {
+                libraryTab = "search"; renderLibraryTracks()
+            }
+            tile("Музыкальные сервисы", "Spotify · YouTube Music · Deezer · SoundCloud · Apple Music", "↗") {
+                libraryTab = "search"; renderLibraryTracks()
+            }
+            heading("ТВОЯ КОЛЛЕКЦИЯ")
+            externalMusicLinks.take(4).forEach { item ->
+                tile(item.title, "${item.artist} · ${item.source}", "♫") { openExternalMusicLink(item) }
+            }
+            return
+        }
+        if (libraryTab == "profile") {
+            fun profileRow(title: String, detail: String, action: () -> Unit) {
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(15), dp(13), dp(15), dp(13))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.rgb(30, 20, 43)); cornerRadius = dp(15).toFloat()
+                        setStroke(dp(1), Color.rgb(69, 49, 91))
+                    }
+                    setOnClickListener { action() }
+                }
+                row.addView(TextView(this).apply { text = title; setTextColor(Color.WHITE); textSize = 14f; typeface = Typeface.DEFAULT_BOLD })
+                row.addView(TextView(this).apply { text = detail; setTextColor(Color.rgb(174, 158, 192)); textSize = 10f; setPadding(0, dp(3), 0, 0) })
+                list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            }
+            list.addView(TextView(this).apply {
+                text = "ТВОЙ NEO"
+                setTextColor(Color.WHITE); textSize = 25f; typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, dp(18), 0, dp(5))
+            })
+            list.addView(TextView(this).apply {
+                text = "Личная музыкальная коллекция"
+                setTextColor(Color.rgb(174, 158, 192)); textSize = 12f
+            })
+            profileRow("Звуковая студия", "Эквалайзер, бас, эффекты и скорость") { showVisualizerSettings() }
+            profileRow("Управление плейлистами", "${userPlaylists.size} пользовательских списков") { showPlaylistPicker() }
+            profileRow("Добавить музыку", "Импорт аудио с устройства") { openPicker("audio/*", REQUEST_AUDIO) }
+            profileRow("Подключённые площадки", "Spotify, YouTube Music и другие") { libraryTab = "search"; renderLibraryTracks() }
+            profileRow("Настройки плеера", "Обложка, тексты песен, визуализация") { showMainMenu(findViewById(R.id.menuButton)) }
+            return
+        }
         val sourceTracks = activePlaylistName?.let { userPlaylists[it] } ?: playlist
         val filtered = sourceTracks.filter { queryDisplayName(it).contains(librarySearchQuery, ignoreCase = true) }
         val stats = (libraryOverlay as? LinearLayout)?.let { root ->
