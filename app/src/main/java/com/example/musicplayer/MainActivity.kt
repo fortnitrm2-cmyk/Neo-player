@@ -28,6 +28,7 @@ import android.view.View
 import android.widget.*
 import kotlin.math.max
 import org.json.JSONArray
+import org.json.JSONObject
 import dev.ffmpegkit.whisper.Whisper
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -60,6 +61,12 @@ class MainActivity : Activity() {
     private var videoUri: Uri? = null
     private var artworkUri: Uri? = null
     private val playlist = mutableListOf<Uri>()
+    private val userPlaylists = linkedMapOf<String, MutableList<Uri>>()
+    private var activePlaylistName: String? = null
+    private var repeatMode = 0
+    private var shuffleEnabled = false
+    private var repeatButton: TextView? = null
+    private var shuffleButton: TextView? = null
     private var videoEnabled = false
     private var videoPrepared = false
     private var lyricsLines = mutableListOf<String>()
@@ -99,6 +106,15 @@ class MainActivity : Activity() {
         setupControls()
         restorePreferences()
         prefs.getStringSet("playlist_uris", emptySet())?.forEach { runCatching { playlist.add(Uri.parse(it)) } }
+        repeatMode = prefs.getInt("repeat_mode", 0).coerceIn(0, 2)
+        shuffleEnabled = prefs.getBoolean("shuffle_enabled", false)
+        runCatching {
+            val stored = JSONObject(prefs.getString("user_playlists", "{}") ?: "{}")
+            stored.keys().forEach { name ->
+                val items = stored.optJSONArray(name) ?: JSONArray()
+                userPlaylists[name] = MutableList(items.length()) { i -> Uri.parse(items.getString(i)) }
+            }
+        }
         val state = savedInstanceState
         val storedAudio = state?.getString("audio_uri") ?: prefs.getString("audio_uri", null)
         savedPosition = state?.getInt("position") ?: prefs.getInt("position", 0)
@@ -730,6 +746,19 @@ class MainActivity : Activity() {
         }
         screen.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) })
 
+        val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        repeatButton = libraryModeButton("")
+        shuffleButton = libraryModeButton("")
+        repeatButton?.setOnClickListener { repeatMode = (repeatMode + 1) % 3; prefs.edit().putInt("repeat_mode", repeatMode).apply(); updateModeButtons() }
+        shuffleButton?.setOnClickListener { shuffleEnabled = !shuffleEnabled; prefs.edit().putBoolean("shuffle_enabled", shuffleEnabled).apply(); updateModeButtons() }
+        modes.addView(repeatButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(6) })
+        modes.addView(shuffleButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(6) })
+        val createPlaylist = libraryModeButton("＋  ПЛЕЙЛИСТ")
+        createPlaylist.setOnClickListener { promptCreatePlaylist() }
+        modes.addView(createPlaylist, LinearLayout.LayoutParams(0, dp(40), 1f))
+        screen.addView(modes, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
+        updateModeButtons()
+
         val section = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
@@ -799,6 +828,82 @@ class MainActivity : Activity() {
         return screen
     }
 
+    private fun libraryModeButton(label: String): TextView = TextView(this).apply {
+        text = label; gravity = android.view.Gravity.CENTER; setTextColor(Color.rgb(216, 255, 118))
+        textSize = 10f; typeface = Typeface.DEFAULT_BOLD
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(Color.rgb(17, 26, 28)); cornerRadius = dp(13).toFloat(); setStroke(dp(1), Color.rgb(54, 77, 67))
+        }
+    }
+
+    private fun updateModeButtons() {
+        repeatButton?.text = when (repeatMode) { 1 -> "↻  ПОВТОР ТРЕКА"; 2 -> "↻  ПОВТОР СПИСКА"; else -> "↻  ПОВТОР: ВЫКЛ" }
+        shuffleButton?.text = if (shuffleEnabled) "⤨  SHUFFLE: ON" else "⤨  SHUFFLE: OFF"
+        repeatButton?.setTextColor(if (repeatMode == 0) Color.rgb(145, 164, 154) else Color.rgb(216, 255, 118))
+        shuffleButton?.setTextColor(if (shuffleEnabled) Color.rgb(99, 230, 208) else Color.rgb(145, 164, 154))
+    }
+
+    private fun persistUserPlaylists() {
+        val json = JSONObject()
+        userPlaylists.forEach { (name, tracks) ->
+            val values = JSONArray(); tracks.forEach { values.put(it.toString()) }; json.put(name, values)
+        }
+        prefs.edit().putString("user_playlists", json.toString()).apply()
+    }
+
+    private fun promptCreatePlaylist() {
+        val field = EditText(this).apply { hint = "Название плейлиста"; setSingleLine(true) }
+        AlertDialog.Builder(this).setTitle("Новый плейлист").setMessage("Создай свою подборку").setView(field)
+            .setNegativeButton("Отмена", null).setPositiveButton("Создать") { _, _ ->
+                val name = field.text.toString().trim()
+                if (name.isBlank()) return@setPositiveButton
+                if (userPlaylists.containsKey(name)) { Toast.makeText(this, "Такой плейлист уже есть", Toast.LENGTH_SHORT).show(); return@setPositiveButton }
+                userPlaylists[name] = mutableListOf(); activePlaylistName = name
+                persistUserPlaylists(); showPlaylistPicker()
+            }.show()
+    }
+
+    private fun showPlaylistPicker() {
+        if (userPlaylists.isEmpty()) return
+        val names = userPlaylists.keys.toTypedArray()
+        AlertDialog.Builder(this).setTitle("ТВОИ ПЛЕЙЛИСТЫ").setItems(names) { _, which ->
+            activePlaylistName = names[which]; renderLibraryTracks()
+            Toast.makeText(this, "Открыт: ${names[which]}", Toast.LENGTH_SHORT).show()
+        }.setNegativeButton("Закрыть", null).show()
+    }
+
+    private fun showAddToPlaylistDialog(uri: Uri) {
+        if (userPlaylists.isEmpty()) {
+            AlertDialog.Builder(this).setMessage("Сначала создай плейлист кнопкой «ПЛЕЙЛИСТ».")
+                .setPositiveButton("Создать") { _, _ -> promptCreatePlaylist() }.setNegativeButton("Отмена", null).show()
+            return
+        }
+        val names = userPlaylists.keys.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Добавить «${queryDisplayName(uri)}»").setItems(names) { _, which ->
+            val target = userPlaylists[names[which]] ?: return@setItems
+            if (!target.contains(uri)) { target.add(uri); persistUserPlaylists() }
+            activePlaylistName = names[which]
+            Toast.makeText(this, "Добавлено в ${names[which]}", Toast.LENGTH_SHORT).show()
+        }.show()
+    }
+
+    private fun playbackQueue(): List<Uri> =
+        activePlaylistName?.let { userPlaylists[it] }?.takeIf { it.isNotEmpty() } ?: playlist
+
+    private fun playNextTrack() {
+        val queue = playbackQueue()
+        if (queue.isEmpty()) { playPause.setText(R.string.play); return }
+        val current = audioUri
+        val next = if (shuffleEnabled && queue.size > 1) queue.filter { it != current }.random() else {
+            val index = queue.indexOf(current)
+            if (index < 0) queue.first() else if (index < queue.lastIndex) queue[index + 1]
+            else if (repeatMode == 2) queue.first() else { playPause.setText(R.string.play); savedPosition = 0; return }
+        }
+        audioUri = next; savedPosition = 0
+        prefs.edit().putString("audio_uri", next.toString()).putInt("position", 0).putBoolean("was_playing", true).apply()
+        prepareAudio(next, true); renderPlaylist(); renderLibraryTracks()
+    }
+
     private fun renderLibraryTracks() {
         val list = libraryTrackList ?: return
         list.removeAllViews()
@@ -832,7 +937,9 @@ class MainActivity : Activity() {
                 }
                 isClickable = true
                 isFocusable = true
+                setOnLongClickListener { showAddToPlaylistDialog(uri); true }
                 setOnClickListener {
+                    activePlaylistName?.let { name -> if (userPlaylists[name]?.contains(uri) != true) activePlaylistName = null }
                     audioUri = uri
                     savedPosition = 0
                     resumeAfterPrepare = false
@@ -894,7 +1001,12 @@ class MainActivity : Activity() {
                 if (videoEnabled && videoUri != null) startVideo()
                 attachBassBoost(); attachVisualizer(); updateLyrics(ready.currentPosition, ready.duration); savePlaybackState()
             }
-            media.setOnCompletionListener { completed -> if (player === completed) { if (videoPrepared) { videoView.pause(); videoView.seekTo(0) }; playPause.setText(R.string.play); savedPosition = 0; updateLyrics(0, completed.duration); savePlaybackState() } }
+            media.setOnCompletionListener { completed ->
+                if (player === completed) {
+                    if (repeatMode == 1) { completed.seekTo(0); completed.start(); playPause.setText(R.string.pause) }
+                    else playNextTrack()
+                }
+            }
             media.setOnErrorListener { _, what, extra -> prepared = false; playPause.setText(R.string.play); Toast.makeText(this, "Audio error: $what/$extra", Toast.LENGTH_LONG).show(); true }
             media.prepareAsync()
         } catch (error: Exception) {
