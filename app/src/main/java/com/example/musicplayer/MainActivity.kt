@@ -1037,7 +1037,6 @@ class MainActivity : Activity() {
         val bg = prefs.getInt("background", 0xFF080D1B.toInt())
         rootLayout.setBackgroundColor(bg); visualizerView.setBackgroundTint(bg)
         visualizerView.setSensitivity(prefs.getInt("bass_sensitivity", 100) / 100f)
-        visualizerView.setParticleSpeed(prefs.getInt("particle_speed", 100) / 100f)
         visualizerView.setGlow(prefs.getInt("glow", 100) / 100f)
         artworkUri = prefs.getString("art_uri", null)?.let { Uri.parse(it) }
         artworkUri?.let { avatar.setImageURI(it) }
