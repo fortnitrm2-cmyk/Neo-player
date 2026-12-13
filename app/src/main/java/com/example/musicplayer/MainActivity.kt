@@ -1101,6 +1101,40 @@ class MainActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.rgb(190, 112, 255))
         })
+        val miniPlay = TextView(this).apply {
+            text = if (prepared && player?.isPlaying == true) "Ⅱ" else "▶"
+            textSize = 17f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(Color.rgb(216, 174, 255))
+            setPadding(dp(8), 0, dp(8), 0)
+            setOnClickListener {
+                val media = player
+                if (media == null || !prepared) {
+                    if (audioUri == null) openPicker("audio/*", REQUEST_AUDIO)
+                } else try {
+                    if (media.isPlaying) {
+                        media.pause()
+                        if (videoPrepared && videoView.isPlaying) videoView.pause()
+                        playPause.setText(R.string.play); text = "▶"
+                    } else {
+                        media.start()
+                        if (videoEnabled && videoPrepared) { videoView.seekTo(media.currentPosition); videoView.start() }
+                        playPause.setText(R.string.pause); text = "Ⅱ"
+                    }
+                    savePlaybackState()
+                } catch (_: IllegalStateException) { }
+            }
+        }
+        nowPlaying.addView(miniPlay, LinearLayout.LayoutParams(dp(38), dp(42)))
+        val miniNext = TextView(this).apply {
+            text = "»"
+            textSize = 22f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(Color.rgb(190, 112, 255))
+            setPadding(dp(4), 0, dp(4), 0)
+            setOnClickListener { playNextTrack(); text = "»" }
+        }
+        nowPlaying.addView(miniNext, LinearLayout.LayoutParams(dp(30), dp(42)))
         screen.addView(nowPlaying, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(8) })
 
         val bottomNav = LinearLayout(this).apply {
