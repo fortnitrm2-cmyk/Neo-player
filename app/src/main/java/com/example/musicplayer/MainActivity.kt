@@ -283,7 +283,6 @@ class MainActivity : Activity() {
         }
         addSlider("Bass response", "bass_boost", 1000, 0) { setBassBoost(it) }
         addSlider("Spectrum sensitivity", "bass_sensitivity", 200, 100) { visualizerView.setSensitivity(it / 100f) }
-        addSlider("Particle motion", "particle_speed", 200, 100) { visualizerView.setParticleSpeed(it / 100f) }
         addSlider("Glow intensity", "glow", 200, 100) { visualizerView.setGlow(it / 100f) }
         neoAction(panel, "ГОТОВО", "Сохранить параметры и вернуться к плееру") { dialog.dismiss() }
         dialog.show()
