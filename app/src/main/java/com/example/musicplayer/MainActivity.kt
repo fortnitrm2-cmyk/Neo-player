@@ -80,6 +80,9 @@ class MainActivity : Activity() {
     private var videoUri: Uri? = null
     private var artworkUri: Uri? = null
     private val playlist = mutableListOf<Uri>()
+    private val favoriteUris = linkedSetOf<String>()
+    private val downloadedUris = linkedSetOf<String>()
+    private var libraryCollectionFilter: String = "all"
     private val userPlaylists = linkedMapOf<String, MutableList<Uri>>()
     private var activePlaylistName: String? = null
     private var repeatMode = 0
@@ -125,6 +128,8 @@ class MainActivity : Activity() {
         setupControls()
         restorePreferences()
         prefs.getStringSet("playlist_uris", emptySet())?.forEach { runCatching { playlist.add(Uri.parse(it)) } }
+        favoriteUris.addAll(prefs.getStringSet("favorite_uris", emptySet()) ?: emptySet())
+        downloadedUris.addAll(prefs.getStringSet("downloaded_uris", emptySet()) ?: emptySet())
         runCatching {
             val savedLinks = JSONArray(prefs.getString("external_music_links", "[]") ?: "[]")
             for (i in 0 until savedLinks.length()) {
@@ -1083,6 +1088,78 @@ class MainActivity : Activity() {
         shuffleButton?.setTextColor(if (shuffleEnabled) Color.rgb(216, 174, 255) else Color.rgb(150, 132, 171))
     }
 
+    private fun persistFavorites() {
+        prefs.edit().putStringSet("favorite_uris", favoriteUris.toSet()).apply()
+    }
+
+    private fun persistDownloads() {
+        prefs.edit().putStringSet("downloaded_uris", downloadedUris.toSet()).apply()
+    }
+
+    private fun saveTrackOffline(uri: Uri) {
+        if (downloadedUris.contains(uri.toString())) {
+            Toast.makeText(this, "Трек уже сохранён офлайн", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val progress = ProgressDialog(this).apply {
+            setMessage("Сохраняем трек для офлайн-прослушивания…")
+            setCancelable(false)
+            show()
+        }
+        Thread {
+            var saved: Uri? = null
+            var error: String? = null
+            try {
+                val folder = File(filesDir, "offline_music").apply { mkdirs() }
+                val originalName = queryDisplayName(uri)
+                val rawName = originalName.substringBeforeLast('.')
+                    .replace(Regex("[^a-zA-Z0-9а-яА-ЯёЁ _-]"), "_").take(70).ifBlank { "track" }
+                val extension = originalName.substringAfterLast('.', "audio").lowercase()
+                    .replace(Regex("[^a-z0-9]"), "").take(8).ifBlank { "audio" }
+                var target = File(folder, "$rawName.$extension")
+                var index = 2
+                while (target.exists()) { target = File(folder, "$rawName ($index).$extension"); index++ }
+                val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("Не удалось открыть исходный файл")
+                input.use { source -> target.outputStream().buffered().use { destination -> source.copyTo(destination) } }
+                saved = Uri.fromFile(target)
+            } catch (e: Exception) { error = e.localizedMessage ?: "Не удалось сохранить трек" }
+            runOnUiThread {
+                progress.dismiss()
+                val result = saved
+                if (result != null) {
+                    if (!playlist.contains(result)) playlist.add(result)
+                    downloadedUris.add(result.toString())
+                    persistDownloads()
+                    prefs.edit().putStringSet("playlist_uris", playlist.map { it.toString() }.toSet()).apply()
+                    Toast.makeText(this, "Сохранено офлайн", Toast.LENGTH_SHORT).show()
+                    libraryCollectionFilter = "downloads"; libraryTab = "library"; renderLibraryTracks()
+                } else Toast.makeText(this, error ?: "Ошибка сохранения", Toast.LENGTH_LONG).show()
+            }
+        }.start()
+    }
+
+    private fun showTrackActions(uri: Uri) {
+        val isFavorite = favoriteUris.contains(uri.toString())
+        val isDownloaded = downloadedUris.contains(uri.toString())
+        val actions = arrayOf(
+            if (isFavorite) "Убрать из избранного" else "Добавить в избранное",
+            if (isDownloaded) "Уже сохранён офлайн" else "Сохранить офлайн",
+            "Добавить в плейлист"
+        )
+        AlertDialog.Builder(this).setTitle(queryDisplayName(uri).substringBeforeLast('.'))
+            .setItems(actions) { _, which ->
+                when (which) {
+                    0 -> {
+                        if (isFavorite) favoriteUris.remove(uri.toString()) else favoriteUris.add(uri.toString())
+                        persistFavorites(); renderLibraryTracks()
+                        Toast.makeText(this, if (isFavorite) "Удалено из избранного" else "Добавлено в избранное", Toast.LENGTH_SHORT).show()
+                    }
+                    1 -> if (!isDownloaded) saveTrackOffline(uri)
+                    2 -> showAddToPlaylistDialog(uri)
+                }
+            }.show()
+    }
+
     private fun persistUserPlaylists() {
         val json = JSONObject()
         userPlaylists.forEach { (name, tracks) ->
@@ -1208,7 +1285,11 @@ class MainActivity : Activity() {
             list.addView(featured, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
             heading("ТВОЯ КОЛЛЕКЦИЯ")
             val quick = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            val quickItems = listOf("Треки" to "${playlist.size} композиций", "Плейлисты" to "${userPlaylists.size} подборок")
+            val quickItems = listOf(
+                "Избранное" to "${favoriteUris.size} треков",
+                "Скачанные" to "${downloadedUris.size} офлайн",
+                "Плейлисты" to "${userPlaylists.size} подборок"
+            )
             quickItems.forEachIndexed { index, item ->
                 val box = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL; setPadding(dp(13), dp(14), dp(10), dp(14))
@@ -1216,7 +1297,13 @@ class MainActivity : Activity() {
                         setColor(Color.rgb(23, 25, 27)); cornerRadius = dp(16).toFloat()
                         setStroke(dp(1), Color.rgb(43, 46, 48))
                     }
-                    setOnClickListener { if (index == 0) { libraryTab = "library"; renderLibraryTracks() } else showPlaylistPicker() }
+                    setOnClickListener {
+                        when (index) {
+                            0 -> { libraryTab = "library"; libraryCollectionFilter = "favorites"; renderLibraryTracks() }
+                            1 -> { libraryTab = "library"; libraryCollectionFilter = "downloads"; renderLibraryTracks() }
+                            else -> showPlaylistPicker()
+                        }
+                    }
                 }
                 box.addView(TextView(this).apply { text = item.first; setTextColor(Color.WHITE); textSize = 14f; typeface = Typeface.DEFAULT_BOLD })
                 box.addView(TextView(this).apply { text = item.second; setTextColor(Color.rgb(143, 148, 149)); textSize = 10f; setPadding(0, dp(4), 0, 0) })
@@ -1330,7 +1417,28 @@ class MainActivity : Activity() {
             return
         }
         val sourceTracks = activePlaylistName?.let { userPlaylists[it] } ?: playlist
-        val filtered = sourceTracks.filter { queryDisplayName(it).contains(librarySearchQuery, ignoreCase = true) }
+        val collectionTracks = when (libraryCollectionFilter) {
+            "favorites" -> sourceTracks.filter { favoriteUris.contains(it.toString()) }
+            "downloads" -> sourceTracks.filter { downloadedUris.contains(it.toString()) }
+            else -> sourceTracks
+        }
+        val filtered = collectionTracks.filter { queryDisplayName(it).contains(librarySearchQuery, ignoreCase = true) }
+        if (libraryTab == "library") {
+            val filters = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            listOf("all" to "Все", "favorites" to "♥ Избранное", "downloads" to "↓ Скачанные").forEach { (key, label) ->
+                val chip = libraryModeButton(label).apply {
+                    setTextColor(if (libraryCollectionFilter == key) Color.rgb(207, 245, 105) else Color.rgb(150, 155, 150))
+                    setOnClickListener { libraryCollectionFilter = key; activePlaylistName = null; renderLibraryTracks() }
+                }
+                filters.addView(chip, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(5) })
+            }
+            list.addView(filters, LinearLayout.LayoutParams(-1, dp(42)).apply { bottomMargin = dp(10) })
+            list.addView(TextView(this).apply {
+                text = when (libraryCollectionFilter) { "favorites" -> "ИЗБРАННЫЕ ТРЕКИ"; "downloads" -> "СКАЧАННЫЕ ДЛЯ ОФЛАЙНА"; else -> "ВСЯ КОЛЛЕКЦИЯ" }
+                setTextColor(Color.WHITE); textSize = 20f; typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(2), dp(8), 0, dp(10))
+            })
+        }
         val stats = (libraryOverlay as? LinearLayout)?.let { root ->
             (root.getChildAt(1) as? LinearLayout)?.let { hero -> hero.findViewWithTag<TextView>("library_stats") }
         }
@@ -1338,6 +1446,22 @@ class MainActivity : Activity() {
         val currentTitle = (libraryOverlay as? LinearLayout)?.findViewWithTag<TextView>("now_playing_title")
         currentTitle?.text = audioUri?.let { queryDisplayName(it) } ?: "Выбери свой первый трек"
         if (filtered.isEmpty() && externalMusicLinks.isEmpty()) {
+            if (libraryTab == "library" && libraryCollectionFilter == "favorites") {
+                list.addView(TextView(this).apply {
+                    text = "Пока нет избранных треков.\nНажми ♥ рядом с треком или зажми его для действий."
+                    gravity = android.view.Gravity.CENTER; setTextColor(Color.rgb(150, 155, 150))
+                    textSize = 13f; setPadding(dp(20), dp(34), dp(20), dp(34))
+                })
+                return
+            }
+            if (libraryTab == "library" && libraryCollectionFilter == "downloads") {
+                list.addView(TextView(this).apply {
+                    text = "Здесь будут треки, сохранённые офлайн.\nЗажми трек и выбери «Сохранить офлайн»."
+                    gravity = android.view.Gravity.CENTER; setTextColor(Color.rgb(150, 155, 150))
+                    textSize = 13f; setPadding(dp(20), dp(34), dp(20), dp(34))
+                })
+                return
+            }
             list.addView(TextView(this).apply {
                 text = if (playlist.isEmpty()) "Твоя библиотека пока пуста\nДобавь музыку с устройства или ссылку из музыкального сервиса." else "По запросу ничего не найдено."
                 gravity = android.view.Gravity.CENTER
@@ -1439,7 +1563,7 @@ class MainActivity : Activity() {
                 }
                 isClickable = true
                 isFocusable = true
-                setOnLongClickListener { showAddToPlaylistDialog(uri); true }
+                setOnLongClickListener { showTrackActions(uri); true }
                 setOnClickListener {
                     activePlaylistName?.let { name -> if (userPlaylists[name]?.contains(uri) != true) activePlaylistName = null }
                     audioUri = uri
@@ -1480,6 +1604,16 @@ class MainActivity : Activity() {
                 setPadding(0, dp(3), 0, 0)
             })
             row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(TextView(this).apply {
+                text = if (favoriteUris.contains(uri.toString())) "♥" else "♡"
+                textSize = 18f
+                setTextColor(if (favoriteUris.contains(uri.toString())) Color.rgb(207, 245, 105) else Color.rgb(117, 121, 126))
+                setPadding(dp(6), dp(4), dp(8), dp(4))
+                setOnClickListener {
+                    if (!favoriteUris.add(uri.toString())) favoriteUris.remove(uri.toString())
+                    persistFavorites(); renderLibraryTracks()
+                }
+            })
             row.addView(TextView(this).apply {
                 text = if (selected && player?.isPlaying == true) "Ⅱ" else "▶"
                 textSize = 16f
