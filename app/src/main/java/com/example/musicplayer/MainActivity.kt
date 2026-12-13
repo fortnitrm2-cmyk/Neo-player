@@ -39,6 +39,13 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+data class ExternalMusicLink(
+    val title: String,
+    val artist: String,
+    val source: String,
+    val url: String
+)
+
 class MainActivity : Activity() {
     private lateinit var visualizerView: VisualizerView
     private lateinit var avatar: ImageView
@@ -55,6 +62,7 @@ class MainActivity : Activity() {
     private var libraryOverlay: View? = null
     private var libraryTrackList: LinearLayout? = null
     private var librarySearchQuery: String = ""
+    private val externalMusicLinks = mutableListOf<ExternalMusicLink>()
     private var player: MediaPlayer? = null
     private var visualizer: Visualizer? = null
     private var bassBoost: BassBoost? = null
@@ -107,6 +115,16 @@ class MainActivity : Activity() {
         setupControls()
         restorePreferences()
         prefs.getStringSet("playlist_uris", emptySet())?.forEach { runCatching { playlist.add(Uri.parse(it)) } }
+        runCatching {
+            val savedLinks = JSONArray(prefs.getString("external_music_links", "[]") ?: "[]")
+            for (i in 0 until savedLinks.length()) {
+                val item = savedLinks.optJSONObject(i) ?: continue
+                externalMusicLinks.add(ExternalMusicLink(
+                    item.optString("title"), item.optString("artist"),
+                    item.optString("source"), item.optString("url")
+                ))
+            }
+        }
         repeatMode = prefs.getInt("repeat_mode", 0).coerceIn(0, 2)
         shuffleEnabled = prefs.getBoolean("shuffle_enabled", false)
         runCatching {
@@ -651,7 +669,7 @@ class MainActivity : Activity() {
             return
         }
         val encoded = Uri.encode(query)
-        val packageName: String
+        val packageName: String?
         val appUri: Uri
         val webUri: Uri
         when (source) {
@@ -660,20 +678,103 @@ class MainActivity : Activity() {
                 appUri = Uri.parse("spotify:search:$encoded")
                 webUri = Uri.parse("https://open.spotify.com/search/$encoded")
             }
-            else -> {
+            "youtube_music" -> {
                 packageName = "com.google.android.apps.youtube.music"
                 appUri = Uri.parse("https://music.youtube.com/search?q=$encoded")
                 webUri = appUri
             }
+            "deezer" -> {
+                packageName = "deezer.android.app"
+                appUri = Uri.parse("deezer://www.deezer.com/search/$encoded")
+                webUri = Uri.parse("https://www.deezer.com/search/$encoded")
+            }
+            "soundcloud" -> {
+                packageName = "com.soundcloud.android"
+                appUri = Uri.parse("soundcloud://search?q=$encoded")
+                webUri = Uri.parse("https://soundcloud.com/search?q=$encoded")
+            }
+            else -> {
+                packageName = null
+                appUri = Uri.parse("https://music.apple.com/search?term=$encoded")
+                webUri = appUri
+            }
         }
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, appUri).setPackage(packageName))
+            val intent = Intent(Intent.ACTION_VIEW, appUri)
+            if (packageName != null) intent.setPackage(packageName)
+            startActivity(intent)
         } catch (_: Exception) {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, webUri))
             } catch (_: Exception) {
-                Toast.makeText(this, "Не удалось открыть источник. Проверь, установлено ли приложение.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Не удалось открыть музыкальный сервис", Toast.LENGTH_LONG).show()
             }
+        }
+    }
+
+    private fun persistExternalMusicLinks() {
+        val array = JSONArray()
+        externalMusicLinks.forEach { item ->
+            array.put(JSONObject().put("title", item.title).put("artist", item.artist)
+                .put("source", item.source).put("url", item.url))
+        }
+        prefs.edit().putString("external_music_links", array.toString()).apply()
+    }
+
+    private fun showAddExternalMusicLink() {
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), 0)
+        }
+        fun field(hintText: String): EditText {
+            return EditText(this).apply {
+                hint = hintText
+                setSingleLine(true)
+                setTextColor(Color.WHITE)
+                setHintTextColor(Color.rgb(150, 132, 171))
+                textSize = 14f
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.rgb(27, 18, 40))
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), Color.rgb(69, 49, 91))
+                }
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                fields.addView(this, LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(9) })
+            }
+        }
+        val titleInput = field("Название трека")
+        val artistInput = field("Исполнитель")
+        val urlInput = field("Ссылка на трек в сервисе")
+        val sourcePicker = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                arrayOf("Spotify", "YouTube Music", "YouTube", "Deezer", "SoundCloud", "Apple Music", "Другой сервис"))
+        }
+        fields.addView(sourcePicker, LinearLayout.LayoutParams(-1, dp(48)))
+        AlertDialog.Builder(this).setTitle("Добавить трек из сервиса")
+            .setView(fields)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val title = titleInput.text.toString().trim()
+                val url = urlInput.text.toString().trim()
+                val parsed = runCatching { Uri.parse(url) }.getOrNull()
+                if (title.isBlank() || parsed?.scheme !in setOf("https", "http")) {
+                    Toast.makeText(this, "Укажи название и корректную веб-ссылку", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                val sources = arrayOf("Spotify", "YouTube Music", "YouTube", "Deezer", "SoundCloud", "Apple Music", "Другой сервис")
+                externalMusicLinks.add(0, ExternalMusicLink(title, artistInput.text.toString().trim(),
+                    sources[sourcePicker.selectedItemPosition], url))
+                persistExternalMusicLinks()
+                renderLibraryTracks()
+                Toast.makeText(this, "Ссылка добавлена в коллекцию", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Отмена", null).show()
+    }
+
+    private fun openExternalMusicLink(item: ExternalMusicLink) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url)))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -800,6 +901,19 @@ class MainActivity : Activity() {
         sources.addView(spotifySearch, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(7) })
         sources.addView(youtubeMusicSearch, LinearLayout.LayoutParams(0, dp(42), 1f))
         screen.addView(sources, LinearLayout.LayoutParams(-1, dp(44)))
+        val moreSources = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        listOf("deezer" to "DEEZER", "soundcloud" to "SOUNDCLOUD", "apple" to "APPLE MUSIC").forEach { (key, label) ->
+            val button = libraryModeButton(label)
+            button.setOnClickListener { openMusicSourceSearch(key) }
+            moreSources.addView(button, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(5) })
+        }
+        screen.addView(moreSources, LinearLayout.LayoutParams(-1, dp(40)))
+        val addExternal = libraryModeButton("＋  ДОБАВИТЬ ССЫЛКУ ИЗ СЕРВИСА")
+        addExternal.setOnClickListener { showAddExternalMusicLink() }
+        screen.addView(addExternal, LinearLayout.LayoutParams(-1, dp(40)).apply { topMargin = dp(4) })
 
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         repeatButton = libraryModeButton("")
@@ -982,6 +1096,85 @@ class MainActivity : Activity() {
                 setPadding(dp(20), dp(34), dp(20), dp(34))
             })
             return
+        }
+        if (externalMusicLinks.isNotEmpty()) {
+            list.addView(TextView(this).apply {
+                text = "МУЗЫКА ИЗ СЕРВИСОВ  •  ${externalMusicLinks.size}"
+                setTextColor(Color.rgb(190, 112, 255))
+                textSize = 10f
+                typeface = Typeface.DEFAULT_BOLD
+                letterSpacing = 0.1f
+                setPadding(dp(3), dp(12), 0, dp(7))
+            })
+            externalMusicLinks.filter {
+                (it.title + " " + it.artist + " " + it.source).contains(librarySearchQuery, ignoreCase = true)
+            }.forEach { item ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    setPadding(dp(13), dp(10), dp(13), dp(10))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.rgb(27, 18, 40))
+                        cornerRadius = dp(15).toFloat()
+                        setStroke(dp(1), Color.rgb(69, 49, 91))
+                    }
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { openExternalMusicLink(item) }
+                    setOnLongClickListener {
+                        AlertDialog.Builder(this@MainActivity)
+                            .setItems(arrayOf("Открыть в сервисе", "Удалить из коллекции")) { _, which ->
+                                if (which == 0) openExternalMusicLink(item)
+                                else {
+                                    externalMusicLinks.remove(item)
+                                    persistExternalMusicLinks()
+                                    renderLibraryTracks()
+                                }
+                            }.show()
+                        true
+                    }
+                }
+                row.addView(TextView(this).apply {
+                    text = when (item.source) {
+                        "Spotify" -> "♫"
+                        "YouTube Music", "YouTube" -> "▶"
+                        "Deezer" -> "D"
+                        "SoundCloud" -> "☁"
+                        "Apple Music" -> "♪"
+                        else -> "↗"
+                    }
+                    gravity = android.view.Gravity.CENTER
+                    textSize = 20f
+                    setTextColor(Color.rgb(216, 174, 255))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.rgb(42, 29, 58))
+                        cornerRadius = dp(11).toFloat()
+                    }
+                }, LinearLayout.LayoutParams(dp(44), dp(44)))
+                val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(8), 0) }
+                labels.addView(TextView(this).apply {
+                    text = item.title
+                    setTextColor(Color.rgb(248, 243, 255))
+                    textSize = 13f
+                    typeface = Typeface.DEFAULT_BOLD
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                })
+                labels.addView(TextView(this).apply {
+                    text = listOf(item.artist, item.source).filter { it.isNotBlank() }.joinToString("  •  ")
+                    setTextColor(Color.rgb(174, 158, 192))
+                    textSize = 10f
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                })
+                row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+                row.addView(TextView(this).apply {
+                    text = "↗"
+                    textSize = 18f
+                    setTextColor(Color.rgb(190, 112, 255))
+                })
+                list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+            }
         }
         filtered.forEachIndexed { index, uri ->
             val selected = uri == audioUri
