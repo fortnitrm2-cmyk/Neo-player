@@ -755,7 +755,10 @@ class MainActivity : Activity() {
         modes.addView(shuffleButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(6) })
         val createPlaylist = libraryModeButton("＋  ПЛЕЙЛИСТ")
         createPlaylist.setOnClickListener { promptCreatePlaylist() }
-        modes.addView(createPlaylist, LinearLayout.LayoutParams(0, dp(40), 1f))
+        modes.addView(createPlaylist, LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(6) })
+        val browsePlaylists = libraryModeButton("МОИ СПИСКИ")
+        browsePlaylists.setOnClickListener { showPlaylistPicker() }
+        modes.addView(browsePlaylists, LinearLayout.LayoutParams(0, dp(40), 1f))
         screen.addView(modes, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
         updateModeButtons()
 
@@ -764,7 +767,7 @@ class MainActivity : Activity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
         section.addView(TextView(this).apply {
-            text = "ВСЕ ТРЕКИ"
+            text = activePlaylistName?.uppercase() ?: "ВСЕ ТРЕКИ"
             setTextColor(Color.rgb(216, 255, 118))
             textSize = 10f
             letterSpacing = 0.15f
@@ -907,7 +910,8 @@ class MainActivity : Activity() {
     private fun renderLibraryTracks() {
         val list = libraryTrackList ?: return
         list.removeAllViews()
-        val filtered = playlist.filter { queryDisplayName(it).contains(librarySearchQuery, ignoreCase = true) }
+        val sourceTracks = activePlaylistName?.let { userPlaylists[it] } ?: playlist
+        val filtered = sourceTracks.filter { queryDisplayName(it).contains(librarySearchQuery, ignoreCase = true) }
         val stats = (libraryOverlay as? LinearLayout)?.let { root ->
             (root.getChildAt(1) as? LinearLayout)?.let { hero -> hero.findViewWithTag<TextView>("library_stats") }
         }
