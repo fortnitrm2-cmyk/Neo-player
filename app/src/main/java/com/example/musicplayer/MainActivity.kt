@@ -13,6 +13,7 @@ import android.graphics.Color
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
+import android.text.style.RelativeSizeSpan
 import android.graphics.Typeface
 import android.media.MediaPlayer
 import android.media.MediaMetadataRetriever
@@ -1124,7 +1125,11 @@ class MainActivity : Activity() {
     }
 
     private fun updateLyrics(position: Int, duration: Int) {
-        if (lyricsLines.isEmpty()) { lyricsText.text = "Добавь текст песни (.lrc для точной синхронизации)"; return }
+        if (lyricsLines.isEmpty()) {
+            lyricsText.gravity = android.view.Gravity.CENTER
+            lyricsText.text = "Добавь текст песни (.lrc для точной синхронизации)"
+            return
+        }
         var current = 0
         if (lyricsAreTimed) {
             for (i in lyricTimesMs.indices) if (position.toLong() >= lyricTimesMs[i]) current = i else break
@@ -1132,18 +1137,21 @@ class MainActivity : Activity() {
             current = ((position.toLong().coerceAtLeast(0) * lyricsLines.size) / duration)
                 .toInt().coerceIn(0, lyricsLines.lastIndex)
         }
+        lyricsText.gravity = android.view.Gravity.CENTER
         val display = SpannableStringBuilder()
-        fun appendLine(index: Int, color: Int, sizeMarker: String) {
+        fun appendLine(index: Int, color: Int, active: Boolean) {
             if (index !in lyricsLines.indices) return
             val start = display.length
             display.append(lyricsLines[index])
-            display.setSpan(ForegroundColorSpan(color), start, display.length, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE)
-            if (sizeMarker == "active") display.setSpan(StyleSpan(Typeface.BOLD), start, display.length, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE)
-            display.append("\n")
+            val end = display.length
+            display.setSpan(ForegroundColorSpan(color), start, end, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE)
+            display.setSpan(RelativeSizeSpan(if (active) 1.18f else 0.88f), start, end, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (active) display.setSpan(StyleSpan(Typeface.BOLD), start, end, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE)
+            display.append("\n\n")
         }
-        appendLine(current - 1, 0xFF778899.toInt(), "dim")
-        appendLine(current, Color.WHITE, "active")
-        appendLine(current + 1, 0xFF9AB4C8.toInt(), "dim")
+        appendLine(current - 1, 0x667F718B, false)
+        appendLine(current, Color.WHITE, true)
+        appendLine(current + 1, 0x667F718B, false)
         lyricsText.text = display
     }
     private fun updateVideoVisibility() { videoView.visibility = if (videoEnabled) View.VISIBLE else View.GONE; toggleVideo.setText(if (videoEnabled) R.string.video_on else R.string.video_off) }
