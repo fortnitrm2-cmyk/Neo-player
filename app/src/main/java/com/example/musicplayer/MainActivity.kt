@@ -18,6 +18,10 @@ import android.graphics.Typeface
 import android.media.MediaPlayer
 import android.media.MediaMetadataRetriever
 import android.media.audiofx.BassBoost
+import android.media.audiofx.Equalizer
+import android.media.audiofx.Virtualizer
+import android.media.audiofx.PresetReverb
+import android.media.PlaybackParams
 import android.media.audiofx.Visualizer
 import android.net.Uri
 import android.os.Bundle
@@ -66,6 +70,9 @@ class MainActivity : Activity() {
     private var player: MediaPlayer? = null
     private var visualizer: Visualizer? = null
     private var bassBoost: BassBoost? = null
+    private var equalizer: Equalizer? = null
+    private var virtualizer: Virtualizer? = null
+    private var presetReverb: PresetReverb? = null
     private var audioUri: Uri? = null
     private var videoUri: Uri? = null
     private var artworkUri: Uri? = null
@@ -290,23 +297,37 @@ class MainActivity : Activity() {
     }
 
     private fun showVisualizerSettings() {
-        val (dialog, panel) = neoPanel("SOUND REACTOR", "LIVE AUDIO VISUALIZER  /  TUNE THE RESPONSE")
-        fun addSlider(label: String, key: String, maxValue: Int, default: Int, apply: (Int) -> Unit) {
-            panel.addView(TextView(this).apply {
-                text = label.uppercase()
-                setTextColor(Color.rgb(190, 112, 255))
-                textSize = 10f
-                letterSpacing = 0.08f
-                setPadding(dp(2), dp(9), 0, dp(2))
+        val (dialog, panel) = neoPanel("SOUND STUDIO", "PLAYBACK SPEED  /  EQUALIZER  /  SPATIAL AUDIO")
+        val scroll = ScrollView(this)
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(content)
+        panel.addView(scroll, LinearLayout.LayoutParams(-1, dp(520)))
+
+        fun section(label: String) {
+            content.addView(TextView(this).apply {
+                text = label
+                setTextColor(Color.rgb(216, 174, 255))
+                textSize = 13f
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, dp(12), 0, dp(4))
+            })
+        }
+        fun slider(label: String, key: String, maxValue: Int, default: Int, tint: Int = Color.rgb(190, 112, 255), apply: (Int) -> Unit) {
+            content.addView(TextView(this).apply {
+                text = label
+                setTextColor(Color.rgb(235, 220, 255))
+                textSize = 11f
+                setPadding(dp(2), dp(5), 0, 0)
             })
             val bar = SeekBar(this).apply {
                 max = maxValue
-                progress = prefs.getInt(key, default)
-                progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(190, 112, 255))
-                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(54, 68, 61))
-                thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(246, 239, 255))
+                progress = prefs.getInt(key, default).coerceIn(0, maxValue)
+                progressTintList = android.content.res.ColorStateList.valueOf(tint)
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(69, 49, 91))
+                thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar?, value: Int, fromUser: Boolean) {
+                        if (!fromUser) return
                         prefs.edit().putInt(key, value).apply()
                         apply(value)
                     }
@@ -314,15 +335,90 @@ class MainActivity : Activity() {
                     override fun onStopTrackingTouch(s: SeekBar?) {}
                 })
             }
-            panel.addView(bar, LinearLayout.LayoutParams(-1, dp(34)))
+            content.addView(bar, LinearLayout.LayoutParams(-1, dp(35)))
         }
-        addSlider("Bass response", "bass_boost", 1000, 0) { setBassBoost(it) }
-        addSlider("Spectrum sensitivity", "bass_sensitivity", 200, 100) { visualizerView.setSensitivity(it / 100f) }
-        addSlider("Glow intensity", "glow", 200, 100) { visualizerView.setGlow(it / 100f) }
-        neoAction(panel, "ГОТОВО", "Сохранить параметры и вернуться к плееру") { dialog.dismiss() }
+
+        section("Скорость воспроизведения")
+        slider("Скорость: ${prefs.getInt("playback_speed", 100)}%", "playback_speed", 200, 100) { value ->
+            val normalized = value.coerceAtLeast(50)
+            prefs.edit().putInt("playback_speed", normalized).apply()
+            try { player?.playbackParams = PlaybackParams().setSpeed(normalized / 100f).setPitch(1f) } catch (_: Exception) { }
+        }
+
+        section("Эквалайзер")
+        val presets = listOf("Нейтральный", "Басы", "Вокал", "Высокие частоты")
+        val presetRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        presets.forEachIndexed { index, name ->
+            val chip = libraryModeButton(name)
+            chip.setOnClickListener {
+                val eq = equalizer
+                if (eq != null) {
+                    try {
+                        when (index) {
+                            0 -> for (band in 0 until eq.numberOfBands) eq.setBandLevel(band.toShort(), 0)
+                            1 -> for (band in 0 until eq.numberOfBands) eq.setBandLevel(band.toShort(), if (band < 2) 500 else if (band > 3) -150 else 100)
+                            2 -> for (band in 0 until eq.numberOfBands) eq.setBandLevel(band.toShort(), if (band in 2..3) 350 else -50)
+                            else -> for (band in 0 until eq.numberOfBands) eq.setBandLevel(band.toShort(), if (band > 2) 400 else -100)
+                        }
+                        for (band in 0 until eq.numberOfBands) prefs.edit().putInt("eq_band_$band", eq.getBandLevel(band.toShort()).toInt()).apply()
+                        Toast.makeText(this, "Пресет «$name» применён", Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) { Toast.makeText(this, "Эквалайзер недоступен на этом устройстве", Toast.LENGTH_SHORT).show() }
+                } else Toast.makeText(this, "Эквалайзер появится после запуска локального трека", Toast.LENGTH_SHORT).show()
+            }
+            presetRow.addView(chip, LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(4) })
+        }
+        content.addView(presetRow)
+        val eq = equalizer
+        if (eq != null) {
+            val range = eq.bandLevelRange
+            for (band in 0 until eq.numberOfBands) {
+                val center = runCatching { eq.getCenterFreq(band.toShort()) / 1000 }.getOrDefault(0)
+                val label = if (center >= 1000) "${center / 1000}k Hz" else "$center Hz"
+                slider(label, "eq_band_$band", 1000,
+                    ((prefs.getInt("eq_band_$band", 0) - range[0]) * 1000 / (range[1] - range[0]).coerceAtLeast(1)) .coerceIn(0, 1000)) { value ->
+                    try {
+                        val level = range[0] + ((range[1] - range[0]) * value / 1000)
+                        eq.setBandLevel(band.toShort(), level.toShort())
+                        prefs.edit().putInt("eq_band_$band", level).apply()
+                    } catch (_: Exception) { }
+                }
+            }
+        } else {
+            content.addView(TextView(this).apply {
+                text = "Полосы эквалайзера станут доступны после запуска локального аудио."
+                setTextColor(Color.rgb(174, 158, 192))
+                textSize = 10f
+            })
+        }
+
+        section("Низкие частоты и эффекты")
+        slider("Усиление баса", "bass_boost", 1000, prefs.getInt("bass_boost", 0)) { setBassBoost(it) }
+        slider("Пространственный звук", "spatial_strength", 1000, prefs.getInt("spatial_strength", 0)) { value ->
+            try {
+                if (virtualizer == null && prepared) attachSpatialEffects()
+                virtualizer?.setStrength(value.toShort())
+                virtualizer?.enabled = value > 0
+            } catch (_: Exception) { }
+        }
+        slider("Реверберация", "reverb_level", 1000, prefs.getInt("reverb_level", 0)) { value ->
+            try {
+                if (presetReverb == null && prepared) attachSpatialEffects()
+                presetReverb?.setStrength(value.toShort())
+                presetReverb?.enabled = value > 0
+            } catch (_: Exception) { }
+        }
+
+        section("Визуализатор")
+        slider("Чувствительность спектра", "bass_sensitivity", 200, prefs.getInt("bass_sensitivity", 100)) {
+            visualizerView.setSensitivity(it / 100f)
+        }
+        slider("Интенсивность свечения", "glow", 200, prefs.getInt("glow", 100)) {
+            visualizerView.setGlow(it / 100f)
+        }
+        neoAction(panel, "ГОТОВО", "Настройки сохраняются автоматически") { dialog.dismiss() }
         dialog.show()
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(34)).coerceAtMost(dp(430)), -2)
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(34)).coerceAtMost(dp(430)), dp(690))
     }
 
     private fun showBackgroundPicker() {
@@ -1251,7 +1347,7 @@ class MainActivity : Activity() {
                 ready.seekTo(savedPosition.coerceIn(0, ready.duration.coerceAtLeast(0)))
                 if (autoPlay) { ready.start(); playPause.setText(R.string.pause) } else playPause.setText(R.string.play)
                 if (videoEnabled && videoUri != null) startVideo()
-                attachBassBoost(); attachVisualizer(); updateLyrics(ready.currentPosition, ready.duration); savePlaybackState()
+                attachBassBoost(); attachEqualizer(); attachSpatialEffects(); applyPlaybackSpeed(); attachVisualizer(); updateLyrics(ready.currentPosition, ready.duration); savePlaybackState()
             }
             media.setOnCompletionListener { completed ->
                 if (player === completed) {
@@ -1286,6 +1382,51 @@ class MainActivity : Activity() {
         } catch (_: Exception) { }
     }
 
+    private fun attachEqualizer() {
+        val media = player ?: return
+        try {
+            equalizer?.release()
+            equalizer = Equalizer(0, media.audioSessionId).also { eq ->
+                eq.enabled = true
+                for (band in 0 until eq.numberOfBands) {
+                    val key = "eq_band_$band"
+                    if (prefs.contains(key)) {
+                        val range = eq.bandLevelRange
+                        eq.setBandLevel(band.toShort(), (prefs.getInt(key, 0)
+                            .coerceIn(range[0].toInt(), range[1].toInt())).toShort())
+                    }
+                }
+            }
+        } catch (_: Exception) { equalizer = null }
+    }
+
+    private fun attachSpatialEffects() {
+        val media = player ?: return
+        try {
+            virtualizer?.release()
+            virtualizer = Virtualizer(0, media.audioSessionId).also {
+                it.setStrength(prefs.getInt("spatial_strength", 0).coerceIn(0, 1000).toShort())
+                it.enabled = prefs.getInt("spatial_strength", 0) > 0
+            }
+        } catch (_: Exception) { virtualizer = null }
+        try {
+            presetReverb?.release()
+            presetReverb = PresetReverb(0, media.audioSessionId).also {
+                it.preset = PresetReverb.PRESET_NONE
+                it.enabled = prefs.getInt("reverb_level", 0) > 0
+                it.setPreset(PresetReverb.PRESET_NONE)
+                it.setStrength(prefs.getInt("reverb_level", 0).coerceIn(0, 1000).toShort())
+            }
+        } catch (_: Exception) { presetReverb = null }
+    }
+
+    private fun applyPlaybackSpeed() {
+        val speed = (prefs.getInt("playback_speed", 100).coerceIn(50, 200) / 100f)
+        try {
+            player?.playbackParams = PlaybackParams().setSpeed(speed).setPitch(1f)
+        } catch (_: Exception) { }
+    }
+
     private fun attachVisualizer() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
         val media = player ?: return
@@ -1312,7 +1453,7 @@ class MainActivity : Activity() {
         if (requestCode == REQUEST_PERMISSION && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) attachVisualizer()
     }
     private fun releaseVisualizer() { try { visualizer?.enabled = false; visualizer?.release() } catch (_: Exception) { }; visualizer = null }
-    private fun releaseAudio() { releaseVisualizer(); try { bassBoost?.release() } catch (_: Exception) { }; bassBoost = null; try { player?.release() } catch (_: Exception) { }; player = null; prepared = false; visualizerView.clearVisualizer() }
+    private fun releaseAudio() { releaseVisualizer(); try { bassBoost?.release() } catch (_: Exception) { }; bassBoost = null; try { equalizer?.release() } catch (_: Exception) { }; equalizer = null; try { virtualizer?.release() } catch (_: Exception) { }; virtualizer = null; try { presetReverb?.release() } catch (_: Exception) { }; presetReverb = null; try { player?.release() } catch (_: Exception) { }; player = null; prepared = false; visualizerView.clearVisualizer() }
 
     private fun startVideo() {
         val uri = videoUri ?: return
