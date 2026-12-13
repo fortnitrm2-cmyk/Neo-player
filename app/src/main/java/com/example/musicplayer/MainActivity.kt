@@ -1122,7 +1122,8 @@ class MainActivity : Activity() {
                         (screen.findViewWithTag<EditText>("neo_library_search"))?.setText("")
                     }
                     renderLibraryTracks()
-                    bottomNav.children.forEach { child ->
+                    for (index in 0 until bottomNav.childCount) {
+                        val child = bottomNav.getChildAt(index)
                         (child as? TextView)?.setTextColor(if (child.tag == libraryTab) Color.rgb(216, 174, 255) else Color.rgb(132, 115, 157))
                     }
                 }
