@@ -10,6 +10,8 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.database.Cursor
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
@@ -223,7 +225,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(18), dp(20), dp(18))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(24, 16, 35))
+                setColor(Color.rgb(23, 25, 27))
                 cornerRadius = dp(24).toFloat()
                 setStroke(dp(1), Color.rgb(43, 46, 48))
             }
@@ -258,9 +260,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(42, 29, 58))
+                setColor(Color.rgb(34, 38, 35))
                 cornerRadius = dp(15).toFloat()
-                setStroke(dp(1), Color.rgb(54, 38, 73))
+                setStroke(dp(1), Color.rgb(43, 46, 48))
             }
             isClickable = true
             isFocusable = true
@@ -324,7 +326,7 @@ class MainActivity : Activity() {
                 max = maxValue
                 progress = prefs.getInt(key, default).coerceIn(0, maxValue)
                 progressTintList = android.content.res.ColorStateList.valueOf(tint)
-                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(69, 49, 91))
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(43, 46, 48))
                 thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar?, value: Int, fromUser: Boolean) {
@@ -838,7 +840,7 @@ class MainActivity : Activity() {
                 setHintTextColor(Color.rgb(150, 132, 171))
                 textSize = 14f
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.rgb(27, 18, 40))
+                    setColor(Color.rgb(23, 25, 27))
                     cornerRadius = dp(12).toFloat()
                     setStroke(dp(1), Color.rgb(69, 49, 91))
                 }
@@ -907,20 +909,20 @@ class MainActivity : Activity() {
         })
         brand.addView(TextView(this).apply {
             text = "MUSIC, WITHOUT LIMITS"
-            setTextColor(Color.rgb(216, 174, 255))
+            setTextColor(Color.rgb(207, 245, 105))
             textSize = 9f
             letterSpacing = 0.14f
         })
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val importButton = TextView(this).apply {
             text = "＋  ДОБАВИТЬ"
-            setTextColor(Color.rgb(255, 255, 255))
+            setTextColor(Color.rgb(10, 12, 9))
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
             gravity = android.view.Gravity.CENTER
             setPadding(dp(14), dp(11), dp(14), dp(11))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(190, 112, 255))
+                setColor(Color.rgb(207, 245, 105))
                 cornerRadius = dp(14).toFloat()
             }
             setOnClickListener { openPicker("audio/*", REQUEST_AUDIO) }
@@ -965,7 +967,7 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(23, 25, 27))
                 cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), Color.rgb(89, 60, 121))
+                setStroke(dp(1), Color.rgb(74, 91, 53))
             }
             setOnClickListener { if (audioUri != null) showPlayerScreen() }
         }
@@ -973,7 +975,7 @@ class MainActivity : Activity() {
         nowPlaying.addView(TextView(this).apply {
             text = "♫"
             textSize = 23f
-            setTextColor(Color.rgb(190, 112, 255))
+            setTextColor(Color.rgb(207, 245, 105))
         })
         val nowText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, 0, 0) }
         nowText.addView(TextView(this).apply {
@@ -1070,7 +1072,7 @@ class MainActivity : Activity() {
         text = label; gravity = android.view.Gravity.CENTER; setTextColor(Color.rgb(190, 112, 255))
         textSize = 10f; typeface = Typeface.DEFAULT_BOLD
         background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(Color.rgb(31, 21, 45)); cornerRadius = dp(13).toFloat(); setStroke(dp(1), Color.rgb(73, 49, 99))
+            setColor(Color.rgb(31, 21, 45)); cornerRadius = dp(13).toFloat(); setStroke(dp(1), Color.rgb(43, 46, 48))
         }
     }
 
@@ -1206,7 +1208,7 @@ class MainActivity : Activity() {
             list.addView(featured, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
             heading("ТВОЯ КОЛЛЕКЦИЯ")
             val quick = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            val quickItems = listOf("Треки" to "\${playlist.size} композиций", "Плейлисты" to "\${userPlaylists.size} подборок")
+            val quickItems = listOf("Треки" to "${playlist.size} композиций", "Плейлисты" to "${userPlaylists.size} подборок")
             quickItems.forEachIndexed { index, item ->
                 val box = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL; setPadding(dp(13), dp(14), dp(10), dp(14))
@@ -1236,7 +1238,7 @@ class MainActivity : Activity() {
                     }
                 }
                 externalMusicLinks.take(3).forEach { item ->
-                    card(item.title, "\${item.artist}  ·  \${item.source}") { openExternalMusicLink(item) }
+                    card(item.title, "${item.artist}  ·  ${item.source}") { openExternalMusicLink(item) }
                 }
             }
             heading("ОТКРЫТЬ МУЗЫКУ")
@@ -1284,7 +1286,7 @@ class MainActivity : Activity() {
                 })
                 externalMusicLinks.filter { (it.title + it.artist).contains(librarySearchQuery, true) }.forEach { item ->
                     val row = TextView(this).apply {
-                        text = "\${item.title}\\n\${item.artist} · \${item.source}"
+                        text = "${item.title}\n${item.artist} · ${item.source}"
                         setTextColor(Color.WHITE); textSize = 13f; setPadding(dp(14), dp(12), dp(14), dp(12))
                         background = android.graphics.drawable.GradientDrawable().apply {
                             setColor(Color.rgb(23, 25, 27)); cornerRadius = dp(14).toFloat()
@@ -1450,17 +1452,17 @@ class MainActivity : Activity() {
                     showPlayerScreen()
                 }
             }
-            val cover = TextView(this).apply {
-                text = "♫"
-                gravity = android.view.Gravity.CENTER
-                textSize = 22f
-                setTextColor(Color.rgb(190, 112, 255))
+            val cover = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.rgb(29, 43, 39))
-                    cornerRadius = dp(11).toFloat()
+                    setColor(Color.rgb(34, 42, 29)); cornerRadius = dp(11).toFloat()
                 }
+                val artwork = loadTrackArtwork(uri)
+                if (artwork != null) setImageBitmap(artwork)
+                else setImageResource(android.R.drawable.ic_media_play)
+                clipToOutline = true
             }
-            row.addView(cover, LinearLayout.LayoutParams(dp(44), dp(44)))
+            row.addView(cover, LinearLayout.LayoutParams(dp(50), dp(50)))
             val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(8), 0) }
             labels.addView(TextView(this).apply {
                 text = queryDisplayName(uri).substringBeforeLast('.', queryDisplayName(uri))
@@ -1471,7 +1473,7 @@ class MainActivity : Activity() {
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
             labels.addView(TextView(this).apply {
-                text = if (selected) "NOW PLAYING  •  SELECTED" else "LOCAL AUDIO  •  TAP TO PLAY"
+                text = if (selected) "СЕЙЧАС ИГРАЕТ" else trackArtist(uri)
                 setTextColor(if (selected) Color.rgb(216, 174, 255) else Color.rgb(117, 137, 128))
                 textSize = 8f
                 letterSpacing = 0.06f
@@ -1484,6 +1486,32 @@ class MainActivity : Activity() {
                 setTextColor(Color.rgb(190, 112, 255))
             })
             list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+        }
+    }
+
+    private fun loadTrackArtwork(uri: Uri): Bitmap? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(this, uri)
+            val bytes = retriever.embeddedPicture ?: return null
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
+    private fun trackArtist(uri: Uri): String {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(this, uri)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                ?.takeIf { it.isNotBlank() } ?: "Локальная музыка"
+        } catch (_: Exception) {
+            "Локальная музыка"
+        } finally {
+            runCatching { retriever.release() }
         }
     }
 
