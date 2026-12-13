@@ -1190,9 +1190,9 @@ class MainActivity : Activity() {
         stats?.text = "LOCAL COLLECTION  •  ${playlist.size} TRACKS"
         val currentTitle = (libraryOverlay as? LinearLayout)?.findViewWithTag<TextView>("now_playing_title")
         currentTitle?.text = audioUri?.let { queryDisplayName(it) } ?: "Выбери свой первый трек"
-        if (filtered.isEmpty()) {
+        if (filtered.isEmpty() && externalMusicLinks.isEmpty()) {
             list.addView(TextView(this).apply {
-                text = if (playlist.isEmpty()) "Твоя библиотека пока пуста\nДобавь музыку с устройства — треки появятся здесь." else "По запросу ничего не найдено."
+                text = if (playlist.isEmpty()) "Твоя библиотека пока пуста\nДобавь музыку с устройства или ссылку из музыкального сервиса." else "По запросу ничего не найдено."
                 gravity = android.view.Gravity.CENTER
                 setTextColor(Color.rgb(150, 132, 171))
                 textSize = 13f
