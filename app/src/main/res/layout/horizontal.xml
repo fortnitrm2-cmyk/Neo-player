@@ -5,6 +5,13 @@
     android:layout_height="match_parent"
     android:background="#070A0F">
 
+ion="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#070A0F">
+
     <com.example.musicplayer.VisualizerView
         android:id="@+id/visualizer"
         android:layout_width="match_parent"
@@ -188,6 +195,32 @@
                     android:progressTint="#D8FF76"
                     android:thumbTint="#F4F7F1"
                     android:progressBackgroundTint="#34413B" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="82dp"
+                    android:orientation="vertical"
+                    android:background="@drawable/inner_surface"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="5dp"
+                    android:layout_marginTop="3dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="13dp"
+                        android:text="LIVE AUDIO SPECTRUM"
+                        android:textColor="#63E6D0"
+                        android:textSize="8sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.12" />
+
+                    <com.example.musicplayer.VisualizerView
+                        android:id="@+id/visualizer"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:background="#0A1114" />
+                </LinearLayout>
 
                 <Button
                     android:id="@+id/playPause"
