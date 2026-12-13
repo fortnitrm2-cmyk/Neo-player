@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b0a">
+  <meta name="description" content="Neo Player — музыка, личная коллекция и открытая музыкальная библиотека.">
+  <title>Neo Player — музыка без границ</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar wrap">
+    <a class="brand" href="#" aria-label="Neo Player — главная"><span class="brand-mark">N</span><span>NEO<span class="brand-light">PLAYER</span></span></a>
+    <nav aria-label="Главная навигация">
+      <a class="active" href="#home">Главная</a><a href="#library">Библиотека</a><a href="#about">О проекте</a>
+    </nav>
+    <a class="github-link" href="https://github.com/fortnitrm2-cmyk/Neo-player" target="_blank" rel="noreferrer">GitHub <span>↗</span></a>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" id="home">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span> НЕЗАВИСИМЫЙ МУЗЫКАЛЬНЫЙ ПРОЕКТ</div>
+        <h1>Твоя музыка.<br><span>Твои правила.</span></h1>
+        <p class="hero-text">Neo Player объединяет личную музыкальную коллекцию и открытую библиотеку, которую создаёт сообщество.</p>
+        <div class="hero-actions"><a class="primary-button" href="#library">Открыть библиотеку <span>↗</span></a><a class="text-button" href="https://github.com/fortnitrm2-cmyk/Neo-player" target="_blank" rel="noreferrer">Исходный код</a></div>
+        <div class="hero-note"><span class="note-dot"></span> В разработке · Первый публичный этап</div>
+      </div>
+      <div class="player-card" aria-label="Демонстрационная карточка плеера">
+        <div class="player-top"><span>NOW PLAYING</span><span class="equalizer"><i></i><i></i><i></i><i></i><i></i></span></div>
+        <div class="cover-art"><div class="cover-orbit orbit-a"></div><div class="cover-orbit orbit-b"></div><div class="cover-core">N<span>♫</span></div></div>
+        <div class="track-meta"><div><strong>Твоя следующая любимая</strong><small>Neo Player · Community</small></div><span class="track-heart">✳</span></div>
+        <div class="fake-progress"><span></span></div><div class="time-row"><span>00:00</span><span>--:--</span></div>
+        <div class="player-controls"><span>⇄</span><span>◀</span><b>▶</b><span>▶|</span><span>↻</span></div>
+        <div class="player-caption">ПРЕВЬЮ ИНТЕРФЕЙСА · НЕ АУДИОПЛЕЕР</div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Состояние проекта">
+      <div><strong>01</strong><span>Android-плеер</span></div><div><strong>02</strong><span>Личная библиотека</span></div><div><strong>03</strong><span>Общая библиотека — в разработке</span></div>
+    </section>
+
+    <section class="library-section" id="library">
+      <div class="section-heading"><div><div class="eyebrow">ОТКРЫТАЯ МУЗЫКА</div><h2>Библиотека сообщества</h2><p>Общее пространство для музыки, которой можно делиться на законных основаниях.</p></div><span class="coming-soon">СКОРО</span></div>
+      <div class="library-panel">
+        <div class="library-toolbar"><div class="library-tabs"><button class="tab active" data-tab="popular">Популярное</button><button class="tab" data-tab="new">Новинки</button></div><span class="track-count">0 треков опубликовано</span></div>
+        <div class="empty-state"><div class="empty-icon">♫</div><h3>Библиотека пока готовится</h3><p>Сейчас мы создаём основу сайта. Следующим этапом добавим аккаунты, публикацию аудио, поиск и плейлисты сообщества.</p><a href="https://github.com/fortnitrm2-cmyk/Neo-player" target="_blank" rel="noreferrer">Следить за разработкой на GitHub ↗</a></div>
+      </div>
+    </section>
+
+    <section class="features" id="about">
+      <div class="section-heading"><div><div class="eyebrow">ПЛАН NEO PLAYER</div><h2>Создаём вместе</h2></div></div>
+      <div class="feature-grid">
+        <article class="feature"><span>01 / PLAYER</span><h3>Умный плеер</h3><p>Локальная музыка, синхронизация текстов, визуализатор и собственные плейлисты.</p><b class="status-done">В разработке</b></article>
+        <article class="feature"><span>02 / COMMUNITY</span><h3>Общая библиотека</h3><p>Публикации, поиск треков и музыкальные подборки от сообщества.</p><b>Следующий этап</b></article>
+        <article class="feature"><span>03 / SAFETY</span><h3>Безопасный обмен</h3><p>Проверка прав на публикацию, жалобы и модерация материалов.</p><b>Запланировано</b></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer"><a class="brand" href="#"><span class="brand-mark">N</span><span>NEO<span class="brand-light">PLAYER</span></span></a><span>Независимый проект · 2026</span><a href="https://github.com/fortnitrm2-cmyk/Neo-player" target="_blank" rel="noreferrer">GitHub ↗</a></footer>
+  <script src="./app.js"></script>
+</body>
+</html>
