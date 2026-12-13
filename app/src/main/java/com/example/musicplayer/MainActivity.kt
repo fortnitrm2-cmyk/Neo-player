@@ -712,7 +712,7 @@ class MainActivity : Activity() {
             setHintTextColor(Color.rgb(112, 132, 124))
             setTextColor(Color.rgb(240, 247, 239))
             textSize = 13f
-            singleLine = true
+            setSingleLine(true)
             setPadding(dp(15), 0, dp(15), 0)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(15, 21, 25))
@@ -754,7 +754,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, 0, dp(8))
         }
-        scroll.addView(libraryTrackList, ScrollView.LayoutParams(-1, -2))
+        scroll.addView(libraryTrackList, LinearLayout.LayoutParams(-1, -2))
         screen.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val nowPlaying = LinearLayout(this).apply {
