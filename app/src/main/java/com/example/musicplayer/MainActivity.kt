@@ -49,6 +49,10 @@ class MainActivity : Activity() {
     private lateinit var rootLayout: View
     private lateinit var playlistPanel: LinearLayout
     private lateinit var lyricsText: TextView
+    private var playerContent: View? = null
+    private var libraryOverlay: View? = null
+    private var libraryTrackList: LinearLayout? = null
+    private var librarySearchQuery: String = ""
     private var player: MediaPlayer? = null
     private var visualizer: Visualizer? = null
     private var bassBoost: BassBoost? = null
@@ -109,6 +113,7 @@ class MainActivity : Activity() {
             prepareAudio(audioUri!!, resumeAfterPrepare)
         }
         renderPlaylist()
+        showLibraryScreen()
         if (videoEnabled && videoUri != null) startVideo()
         requestAudioPermissionIfNeeded()
         handler.post(progressTask)
@@ -135,10 +140,7 @@ class MainActivity : Activity() {
 
     private fun setupControls() {
         findViewById<View>(R.id.menuButton).setOnClickListener { showMainMenu(it) }
-        findViewById<View>(R.id.playlistButton).setOnClickListener {
-            playlistPanel.visibility = if (playlistPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-            renderPlaylist()
-        }
+        findViewById<View>(R.id.playlistButton).setOnClickListener { showLibraryScreen() }
         findViewById<Button>(R.id.chooseMusic).setOnClickListener { openPicker("audio/*", REQUEST_AUDIO) }
         findViewById<Button>(R.id.chooseVideo).setOnClickListener { openPicker("video/*", REQUEST_VIDEO) }
         findViewById<Button>(R.id.chooseLyrics).setOnClickListener { showLyricsOptions() }
@@ -342,7 +344,7 @@ class MainActivity : Activity() {
                 playlist.addAll(uris.filterNot { playlist.contains(it) })
                 prefs.edit().putStringSet("playlist_uris", playlist.map { it.toString() }.toSet()).putString("audio_uri", uris.first().toString()).putInt("position", 0).putBoolean("was_playing", false).apply()
                 audioUri = uris.first(); savedPosition = 0; resumeAfterPrepare = false
-                prepareAudio(audioUri!!, false); renderPlaylist()
+                prepareAudio(audioUri!!, false); renderPlaylist(); renderLibraryTracks(); showLibraryScreen()
             }
             REQUEST_VIDEO -> { videoUri = uris.first(); videoEnabled = true; prefs.edit().putString("video_uri", videoUri.toString()).putBoolean("video_enabled", true).apply(); updateVideoVisibility(); startVideo() }
             REQUEST_ART -> { artworkUri = uris.first(); prefs.edit().putString("art_uri", artworkUri.toString()).apply(); avatar.setImageURI(artworkUri) }
@@ -612,6 +614,273 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showLibraryScreen() {
+        val content = rootLayout as? android.widget.FrameLayout ?: return
+        if (playerContent == null) playerContent = content.getChildAt(0)
+        playerContent?.visibility = View.GONE
+        if (libraryOverlay == null) {
+            libraryOverlay = buildLibraryScreen()
+            content.addView(libraryOverlay, android.widget.FrameLayout.LayoutParams(-1, -1))
+        } else {
+            libraryOverlay?.visibility = View.VISIBLE
+            renderLibraryTracks()
+        }
+        renderLibraryTracks()
+    }
+
+    private fun showPlayerScreen() {
+        libraryOverlay?.visibility = View.GONE
+        playerContent?.visibility = View.VISIBLE
+    }
+
+    private fun buildLibraryScreen(): View {
+        val screen = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            setBackgroundColor(Color.rgb(7, 10, 15))
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brand.addView(TextView(this).apply {
+            text = "NEO PLAYER"
+            setTextColor(Color.rgb(244, 247, 241))
+            textSize = 19f
+            letterSpacing = 0.16f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        })
+        brand.addView(TextView(this).apply {
+            text = "YOUR PERSONAL SOUNDSPACE"
+            setTextColor(Color.rgb(99, 230, 208))
+            textSize = 9f
+            letterSpacing = 0.14f
+        })
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val importButton = TextView(this).apply {
+            text = "＋  ДОБАВИТЬ"
+            setTextColor(Color.rgb(13, 19, 13))
+            textSize = 11f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(14), dp(11), dp(14), dp(11))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(216, 255, 118))
+                cornerRadius = dp(14).toFloat()
+            }
+            setOnClickListener { openPicker("audio/*", REQUEST_AUDIO) }
+        }
+        header.addView(importButton)
+        screen.addView(header, LinearLayout.LayoutParams(-1, dp(54)))
+
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(17), dp(17), dp(17), dp(16))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(16, 25, 27))
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), Color.rgb(49, 77, 69))
+            }
+        }
+        hero.addView(TextView(this).apply {
+            text = "ТВОЯ МУЗЫКА"
+            setTextColor(Color.rgb(244, 247, 241))
+            textSize = 25f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            letterSpacing = 0.04f
+        })
+        hero.addView(TextView(this).apply {
+            text = "Вся коллекция — в одном месте. Выбери трек, чтобы открыть плеер."
+            setTextColor(Color.rgb(151, 170, 160))
+            textSize = 12f
+            setPadding(0, dp(5), 0, dp(10))
+        })
+        val stats = TextView(this).apply {
+            text = "LOCAL COLLECTION  •  ${playlist.size} TRACKS"
+            setTextColor(Color.rgb(99, 230, 208))
+            textSize = 9f
+            letterSpacing = 0.12f
+            typeface = Typeface.DEFAULT_BOLD
+            tag = "library_stats"
+        }
+        hero.addView(stats)
+        screen.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+
+        val search = EditText(this).apply {
+            hint = "Поиск по названию трека…"
+            setHintTextColor(Color.rgb(112, 132, 124))
+            setTextColor(Color.rgb(240, 247, 239))
+            textSize = 13f
+            singleLine = true
+            setPadding(dp(15), 0, dp(15), 0)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(15, 21, 25))
+                cornerRadius = dp(15).toFloat()
+                setStroke(dp(1), Color.rgb(42, 59, 54))
+            }
+            setText(librarySearchQuery)
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    librarySearchQuery = s?.toString().orEmpty()
+                    renderLibraryTracks()
+                }
+                override fun afterTextChanged(s: android.text.Editable?) = Unit
+            })
+        }
+        screen.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) })
+
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        section.addView(TextView(this).apply {
+            text = "ВСЕ ТРЕКИ"
+            setTextColor(Color.rgb(216, 255, 118))
+            textSize = 10f
+            letterSpacing = 0.15f
+            typeface = Typeface.DEFAULT_BOLD
+        }, LinearLayout.LayoutParams(0, dp(38), 1f))
+        section.addView(TextView(this).apply {
+            text = "Нажми на трек для воспроизведения"
+            setTextColor(Color.rgb(112, 132, 124))
+            textSize = 9f
+        })
+        screen.addView(section)
+
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        libraryTrackList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(8))
+        }
+        scroll.addView(libraryTrackList, ScrollView.LayoutParams(-1, -2))
+        screen.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val nowPlaying = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(13), dp(9), dp(13), dp(9))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(18, 28, 29))
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), Color.rgb(59, 88, 75))
+            }
+            setOnClickListener { if (audioUri != null) showPlayerScreen() }
+        }
+        nowPlaying.tag = "library_now_playing"
+        nowPlaying.addView(TextView(this).apply {
+            text = "♫"
+            textSize = 23f
+            setTextColor(Color.rgb(216, 255, 118))
+        })
+        val nowText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, 0, 0) }
+        nowText.addView(TextView(this).apply {
+            text = "СЕЙЧАС ИГРАЕТ"
+            textSize = 8f
+            letterSpacing = 0.12f
+            setTextColor(Color.rgb(99, 230, 208))
+        })
+        nowText.addView(TextView(this).apply {
+            text = audioUri?.let { queryDisplayName(it) } ?: "Выбери свой первый трек"
+            textSize = 12f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setTextColor(Color.rgb(240, 247, 239))
+            tag = "now_playing_title"
+        })
+        nowPlaying.addView(nowText, LinearLayout.LayoutParams(0, -2, 1f))
+        nowPlaying.addView(TextView(this).apply {
+            text = "ОТКРЫТЬ  ›"
+            textSize = 9f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(216, 255, 118))
+        })
+        screen.addView(nowPlaying, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(8) })
+        return screen
+    }
+
+    private fun renderLibraryTracks() {
+        val list = libraryTrackList ?: return
+        list.removeAllViews()
+        val filtered = playlist.filter { queryDisplayName(it).contains(librarySearchQuery, ignoreCase = true) }
+        val stats = (libraryOverlay as? LinearLayout)?.let { root ->
+            (root.getChildAt(1) as? LinearLayout)?.let { hero -> hero.findViewWithTag<TextView>("library_stats") }
+        }
+        stats?.text = "LOCAL COLLECTION  •  ${playlist.size} TRACKS"
+        val currentTitle = (libraryOverlay as? LinearLayout)?.findViewWithTag<TextView>("now_playing_title")
+        currentTitle?.text = audioUri?.let { queryDisplayName(it) } ?: "Выбери свой первый трек"
+        if (filtered.isEmpty()) {
+            list.addView(TextView(this).apply {
+                text = if (playlist.isEmpty()) "Твоя библиотека пока пуста\nДобавь музыку с устройства — треки появятся здесь." else "По запросу ничего не найдено."
+                gravity = android.view.Gravity.CENTER
+                setTextColor(Color.rgb(145, 164, 154))
+                textSize = 13f
+                setPadding(dp(20), dp(34), dp(20), dp(34))
+            })
+            return
+        }
+        filtered.forEachIndexed { index, uri ->
+            val selected = uri == audioUri
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(dp(13), dp(10), dp(13), dp(10))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (selected) Color.rgb(24, 39, 35) else Color.rgb(14, 19, 23))
+                    cornerRadius = dp(15).toFloat()
+                    setStroke(dp(1), if (selected) Color.rgb(112, 145, 83) else Color.rgb(35, 47, 45))
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    audioUri = uri
+                    savedPosition = 0
+                    resumeAfterPrepare = false
+                    prefs.edit().putString("audio_uri", uri.toString()).putInt("position", 0).putBoolean("was_playing", false).apply()
+                    prepareAudio(uri, true)
+                    renderPlaylist()
+                    renderLibraryTracks()
+                    showPlayerScreen()
+                }
+            }
+            val cover = TextView(this).apply {
+                text = "♫"
+                gravity = android.view.Gravity.CENTER
+                textSize = 22f
+                setTextColor(Color.rgb(216, 255, 118))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.rgb(29, 43, 39))
+                    cornerRadius = dp(11).toFloat()
+                }
+            }
+            row.addView(cover, LinearLayout.LayoutParams(dp(44), dp(44)))
+            val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(8), 0) }
+            labels.addView(TextView(this).apply {
+                text = queryDisplayName(uri).substringBeforeLast('.', queryDisplayName(uri))
+                setTextColor(Color.rgb(241, 246, 239))
+                textSize = 13f
+                typeface = Typeface.DEFAULT_BOLD
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            labels.addView(TextView(this).apply {
+                text = if (selected) "NOW PLAYING  •  SELECTED" else "LOCAL AUDIO  •  TAP TO PLAY"
+                setTextColor(if (selected) Color.rgb(99, 230, 208) else Color.rgb(117, 137, 128))
+                textSize = 8f
+                letterSpacing = 0.06f
+                setPadding(0, dp(3), 0, 0)
+            })
+            row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(TextView(this).apply {
+                text = if (selected && player?.isPlaying == true) "Ⅱ" else "▶"
+                textSize = 16f
+                setTextColor(Color.rgb(216, 255, 118))
+            })
+            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+        }
+    }
+
     private fun prepareAudio(uri: Uri, autoPlay: Boolean) {
         releaseAudio(); prepared = false
         trackTitle.text = queryDisplayName(uri); timeText.text = "00:00 / -00:00"; seekBar.progress = 0
@@ -811,6 +1080,10 @@ class MainActivity : Activity() {
     }
     override fun onSaveInstanceState(outState: Bundle) {
         savePlaybackState(); outState.putString("audio_uri",audioUri?.toString()); outState.putString("video_uri",videoUri?.toString()); outState.putString("art_uri",artworkUri?.toString()); outState.putInt("position",savedPosition); outState.putBoolean("was_playing",resumeAfterPrepare); super.onSaveInstanceState(outState)
+    }
+    override fun onBackPressed() {
+        if (libraryOverlay?.visibility != View.VISIBLE) { showLibraryScreen(); return }
+        super.onBackPressed()
     }
     override fun onConfigurationChanged(newConfig: Configuration) { savePlaybackState(); super.onConfigurationChanged(newConfig); recreate() }
     override fun onPause() { savePlaybackState(); super.onPause() }
