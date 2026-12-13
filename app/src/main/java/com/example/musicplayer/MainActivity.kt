@@ -225,7 +225,7 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(24, 16, 35))
                 cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), Color.rgb(69, 49, 91))
+                setStroke(dp(1), Color.rgb(43, 46, 48))
             }
         }
         panel.addView(TextView(this).apply {
@@ -307,13 +307,13 @@ class MainActivity : Activity() {
         fun section(label: String) {
             content.addView(TextView(this).apply {
                 text = label
-                setTextColor(Color.rgb(216, 174, 255))
+                setTextColor(Color.rgb(207, 245, 105))
                 textSize = 13f
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(0, dp(12), 0, dp(4))
             })
         }
-        fun slider(label: String, key: String, maxValue: Int, default: Int, tint: Int = Color.rgb(190, 112, 255), apply: (Int) -> Unit) {
+        fun slider(label: String, key: String, maxValue: Int, default: Int, tint: Int = Color.rgb(207, 245, 105), apply: (Int) -> Unit) {
             content.addView(TextView(this).apply {
                 text = label
                 setTextColor(Color.rgb(235, 220, 255))
@@ -387,7 +387,7 @@ class MainActivity : Activity() {
         } else {
             content.addView(TextView(this).apply {
                 text = "Полосы эквалайзера станут доступны после запуска локального аудио."
-                setTextColor(Color.rgb(174, 158, 192))
+                setTextColor(Color.rgb(143, 148, 149))
                 textSize = 10f
             })
         }
@@ -891,7 +891,7 @@ class MainActivity : Activity() {
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
-            setBackgroundColor(Color.rgb(17, 12, 27))
+            setBackgroundColor(Color.rgb(8, 9, 11))
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -899,14 +899,14 @@ class MainActivity : Activity() {
         }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         brand.addView(TextView(this).apply {
-            text = "NEO PLAYER"
+            text = "neo"
             setTextColor(Color.rgb(248, 243, 255))
-            textSize = 19f
+            textSize = 26f
             letterSpacing = 0.16f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
         })
         brand.addView(TextView(this).apply {
-            text = "YOUR PERSONAL SOUNDSPACE"
+            text = "MUSIC, WITHOUT LIMITS"
             setTextColor(Color.rgb(216, 174, 255))
             textSize = 9f
             letterSpacing = 0.14f
@@ -928,131 +928,27 @@ class MainActivity : Activity() {
         header.addView(importButton)
         screen.addView(header, LinearLayout.LayoutParams(-1, dp(54)))
 
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(17), dp(17), dp(17), dp(16))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(34, 22, 49))
-                cornerRadius = dp(22).toFloat()
-                setStroke(dp(1), Color.rgb(81, 55, 111))
-            }
-        }
-        hero.addView(TextView(this).apply {
-            text = "ТВОЯ МУЗЫКА"
-            setTextColor(Color.rgb(248, 243, 255))
-            textSize = 25f
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            letterSpacing = 0.04f
-        })
-        hero.addView(TextView(this).apply {
-            text = "Вся коллекция — в одном месте. Выбери трек, чтобы открыть плеер."
-            setTextColor(Color.rgb(174, 158, 192))
-            textSize = 12f
-            setPadding(0, dp(5), 0, dp(10))
-        })
-        val stats = TextView(this).apply {
-            text = "LOCAL COLLECTION  •  ${playlist.size} TRACKS"
-            setTextColor(Color.rgb(216, 174, 255))
-            textSize = 9f
-            letterSpacing = 0.12f
-            typeface = Typeface.DEFAULT_BOLD
-            tag = "library_stats"
-        }
-        hero.addView(stats)
-        screen.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-
         val search = EditText(this).apply {
-            hint = "Поиск по названию трека…"
-            setHintTextColor(Color.rgb(132, 115, 157))
-            setTextColor(Color.rgb(246, 239, 255))
-            textSize = 13f
-            setSingleLine(true)
-            setPadding(dp(15), 0, dp(15), 0)
+            hint = "Поиск треков, альбомов и артистов"
+            setHintTextColor(Color.rgb(112, 116, 120)); setTextColor(Color.WHITE)
+            textSize = 13f; setSingleLine(true); setPadding(dp(16), 0, dp(16), 0)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(27, 18, 40))
-                cornerRadius = dp(15).toFloat()
-                setStroke(dp(1), Color.rgb(54, 38, 73))
+                setColor(Color.rgb(24, 26, 29)); cornerRadius = dp(15).toFloat()
+                setStroke(dp(1), Color.rgb(42, 45, 49))
             }
-            setText(librarySearchQuery)
-            tag = "neo_library_search"
+            setText(librarySearchQuery); tag = "neo_library_search"
+            setOnFocusChangeListener { _, focused ->
+                if (focused && libraryTab == "home") { libraryTab = "search"; renderLibraryTracks() }
+            }
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    librarySearchQuery = s?.toString().orEmpty()
-                    renderLibraryTracks()
+                    librarySearchQuery = s?.toString().orEmpty(); renderLibraryTracks()
                 }
                 override fun afterTextChanged(s: android.text.Editable?) = Unit
             })
         }
-        screen.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) })
-
-        val sourceLabel = TextView(this).apply {
-            text = "ИСКАТЬ НА МУЗЫКАЛЬНЫХ ПЛОЩАДКАХ"
-            setTextColor(Color.rgb(174, 158, 192))
-            textSize = 9f
-            letterSpacing = 0.12f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(2), dp(10), 0, dp(5))
-        }
-        screen.addView(sourceLabel, LinearLayout.LayoutParams(-1, -2))
-        val sources = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-        }
-        val spotifySearch = libraryModeButton("♫  SPOTIFY")
-        spotifySearch.setOnClickListener { openMusicSourceSearch("spotify") }
-        val youtubeMusicSearch = libraryModeButton("▶  YOUTUBE MUSIC")
-        youtubeMusicSearch.setOnClickListener { openMusicSourceSearch("youtube_music") }
-        sources.addView(spotifySearch, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(7) })
-        sources.addView(youtubeMusicSearch, LinearLayout.LayoutParams(0, dp(42), 1f))
-        screen.addView(sources, LinearLayout.LayoutParams(-1, dp(44)))
-        val moreSources = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-        }
-        listOf("deezer" to "DEEZER", "soundcloud" to "SOUNDCLOUD", "apple" to "APPLE MUSIC").forEach { (key, label) ->
-            val button = libraryModeButton(label)
-            button.setOnClickListener { openMusicSourceSearch(key) }
-            moreSources.addView(button, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(5) })
-        }
-        screen.addView(moreSources, LinearLayout.LayoutParams(-1, dp(40)))
-        val addExternal = libraryModeButton("＋  ДОБАВИТЬ ССЫЛКУ ИЗ СЕРВИСА")
-        addExternal.setOnClickListener { showAddExternalMusicLink() }
-        screen.addView(addExternal, LinearLayout.LayoutParams(-1, dp(40)).apply { topMargin = dp(4) })
-
-        val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-        repeatButton = libraryModeButton("")
-        shuffleButton = libraryModeButton("")
-        repeatButton?.setOnClickListener { repeatMode = (repeatMode + 1) % 3; prefs.edit().putInt("repeat_mode", repeatMode).apply(); updateModeButtons() }
-        shuffleButton?.setOnClickListener { shuffleEnabled = !shuffleEnabled; prefs.edit().putBoolean("shuffle_enabled", shuffleEnabled).apply(); updateModeButtons() }
-        modes.addView(repeatButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(6) })
-        modes.addView(shuffleButton, LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(6) })
-        val createPlaylist = libraryModeButton("＋  ПЛЕЙЛИСТ")
-        createPlaylist.setOnClickListener { promptCreatePlaylist() }
-        modes.addView(createPlaylist, LinearLayout.LayoutParams(0, dp(40), 1f).apply { rightMargin = dp(6) })
-        val browsePlaylists = libraryModeButton("МОИ СПИСКИ")
-        browsePlaylists.setOnClickListener { showPlaylistPicker() }
-        modes.addView(browsePlaylists, LinearLayout.LayoutParams(0, dp(40), 1f))
-        screen.addView(modes, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
-        updateModeButtons()
-
-        val section = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-        }
-        section.addView(TextView(this).apply {
-            text = activePlaylistName?.uppercase() ?: "ВСЕ ТРЕКИ"
-            setTextColor(Color.rgb(190, 112, 255))
-            textSize = 10f
-            letterSpacing = 0.15f
-            typeface = Typeface.DEFAULT_BOLD
-        }, LinearLayout.LayoutParams(0, dp(38), 1f))
-        section.addView(TextView(this).apply {
-            text = "Нажми на трек для воспроизведения"
-            setTextColor(Color.rgb(132, 115, 157))
-            textSize = 9f
-        })
-        screen.addView(section)
+        screen.addView(search, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(14); bottomMargin = dp(5) })
 
         val scroll = ScrollView(this).apply { isFillViewport = true }
         libraryTrackList = LinearLayout(this).apply {
@@ -1067,7 +963,7 @@ class MainActivity : Activity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
             setPadding(dp(13), dp(9), dp(13), dp(9))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(30, 20, 43))
+                setColor(Color.rgb(23, 25, 27))
                 cornerRadius = dp(16).toFloat()
                 setStroke(dp(1), Color.rgb(89, 60, 121))
             }
@@ -1142,7 +1038,7 @@ class MainActivity : Activity() {
             gravity = android.view.Gravity.CENTER
             setPadding(0, dp(8), 0, 0)
         }
-        listOf("home" to "⌂\nГЛАВНАЯ", "search" to "⌕\nПОИСК", "library" to "▤\nМОЯ МУЗЫКА", "profile" to "◉\nПРОФИЛЬ").forEach { (tab, label) ->
+        listOf("home" to "⌂\nГлавная", "search" to "⌕\nПоиск", "library" to "▤\nКоллекция", "profile" to "◉\nПрофиль").forEach { (tab, label) ->
             val item = TextView(this).apply {
                 text = label
                 gravity = android.view.Gravity.CENTER
@@ -1158,7 +1054,7 @@ class MainActivity : Activity() {
                     renderLibraryTracks()
                     for (index in 0 until bottomNav.childCount) {
                         val child = bottomNav.getChildAt(index)
-                        (child as? TextView)?.setTextColor(if (child.tag == libraryTab) Color.rgb(216, 174, 255) else Color.rgb(132, 115, 157))
+                        (child as? TextView)?.setTextColor(if (child.tag == libraryTab) Color.rgb(216, 174, 255) else Color.rgb(117, 121, 126))
                     }
                 }
                 tag = tab
@@ -1252,58 +1148,151 @@ class MainActivity : Activity() {
         if (libraryTab == "home") {
             fun heading(value: String) {
                 list.addView(TextView(this).apply {
-                    text = value
-                    setTextColor(Color.rgb(216, 174, 255))
-                    textSize = 11f
-                    typeface = Typeface.DEFAULT_BOLD
-                    letterSpacing = 0.12f
-                    setPadding(dp(2), dp(15), 0, dp(8))
+                    text = value; setTextColor(Color.rgb(151, 157, 145))
+                    textSize = 10f; typeface = Typeface.DEFAULT_BOLD; letterSpacing = 0.16f
+                    setPadding(dp(2), dp(19), 0, dp(9))
                 })
             }
-            fun tile(title: String, subtitle: String, glyph: String, action: () -> Unit) {
-                val card = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    setPadding(dp(14), dp(13), dp(14), dp(13))
+            fun card(title: String, subtitle: String, action: () -> Unit) {
+                val view = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; setPadding(dp(15), dp(14), dp(15), dp(14))
                     background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(Color.rgb(30, 20, 43))
-                        cornerRadius = dp(17).toFloat()
-                        setStroke(dp(1), Color.rgb(69, 49, 91))
+                        setColor(Color.rgb(23, 25, 27)); cornerRadius = dp(17).toFloat()
+                        setStroke(dp(1), Color.rgb(43, 46, 48))
                     }
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener { action() }
+                    isClickable = true; isFocusable = true; setOnClickListener { action() }
                 }
-                card.addView(TextView(this).apply {
-                    text = glyph
-                    textSize = 25f
-                    setTextColor(Color.rgb(216, 174, 255))
-                    gravity = android.view.Gravity.CENTER
-                }, LinearLayout.LayoutParams(dp(42), dp(42)))
-                val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, 0, 0) }
-                labels.addView(TextView(this).apply { text = title; setTextColor(Color.WHITE); textSize = 14f; typeface = Typeface.DEFAULT_BOLD })
-                labels.addView(TextView(this).apply { text = subtitle; setTextColor(Color.rgb(174, 158, 192)); textSize = 10f; setPadding(0, dp(3), 0, 0) })
-                card.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
-                card.addView(TextView(this).apply { text = "›"; textSize = 23f; setTextColor(Color.rgb(190, 112, 255)) })
-                list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
+                view.addView(TextView(this).apply {
+                    text = title; setTextColor(Color.WHITE); textSize = 15f; typeface = Typeface.DEFAULT_BOLD
+                })
+                view.addView(TextView(this).apply {
+                    text = subtitle; setTextColor(Color.rgb(145, 150, 151)); textSize = 10f; setPadding(0, dp(5), 0, 0)
+                })
+                list.addView(view, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
             }
-            heading("ТВОЁ ПРОСТРАНСТВО")
-            tile("Продолжить слушать", audioUri?.let { queryDisplayName(it) } ?: "Добавь музыку с устройства", "♫") {
-                if (audioUri != null) showPlayerScreen() else openPicker("audio/*", REQUEST_AUDIO)
+            list.addView(TextView(this).apply {
+                text = "Слушай то, что\\nчувствуешь."
+                setTextColor(Color.WHITE); textSize = 31f
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                setPadding(dp(1), dp(16), dp(1), dp(7))
+            })
+            list.addView(TextView(this).apply {
+                text = "Твоя музыка — твои правила."
+                setTextColor(Color.rgb(143, 148, 149)); textSize = 12f
+                setPadding(dp(1), 0, 0, dp(12))
+            })
+            val featured = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(18), dp(18), dp(18))
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.rgb(48, 57, 37), Color.rgb(24, 29, 22))
+                ).apply { cornerRadius = dp(20).toFloat() }
+                isClickable = true
+                setOnClickListener { if (audioUri != null) showPlayerScreen() else openPicker("audio/*", REQUEST_AUDIO) }
             }
-            tile("Моя библиотека", "${playlist.size} локальных треков · ${userPlaylists.size} плейлистов", "▤") {
-                libraryTab = "library"; renderLibraryTracks()
-            }
-            heading("ОТКРОЙ НОВУЮ МУЗЫКУ")
-            tile("Поиск музыки", "Ищи и открывай треки на подключённых площадках", "⌕") {
-                libraryTab = "search"; renderLibraryTracks()
-            }
-            tile("Музыкальные сервисы", "Spotify · YouTube Music · Deezer · SoundCloud · Apple Music", "↗") {
-                libraryTab = "search"; renderLibraryTracks()
-            }
+            featured.addView(TextView(this).apply {
+                text = "ТВОЯ МУЗЫКА"; setTextColor(Color.rgb(207, 245, 105))
+                textSize = 9f; letterSpacing = 0.18f; typeface = Typeface.DEFAULT_BOLD
+            })
+            featured.addView(TextView(this).apply {
+                text = audioUri?.let { queryDisplayName(it) } ?: "Начни со своего первого трека"
+                setTextColor(Color.WHITE); textSize = 21f; typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, dp(9), 0, dp(5)); maxLines = 2
+            })
+            featured.addView(TextView(this).apply {
+                text = if (audioUri != null) "ПРОДОЛЖИТЬ СЛУШАТЬ  →" else "ИМПОРТИРОВАТЬ МУЗЫКУ  →"
+                setTextColor(Color.rgb(207, 245, 105)); textSize = 10f; typeface = Typeface.DEFAULT_BOLD
+            })
+            list.addView(featured, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
             heading("ТВОЯ КОЛЛЕКЦИЯ")
-            externalMusicLinks.take(4).forEach { item ->
-                tile(item.title, "${item.artist} · ${item.source}", "♫") { openExternalMusicLink(item) }
+            val quick = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val quickItems = listOf("Треки" to "\${playlist.size} композиций", "Плейлисты" to "\${userPlaylists.size} подборок")
+            quickItems.forEachIndexed { index, item ->
+                val box = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; setPadding(dp(13), dp(14), dp(10), dp(14))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.rgb(23, 25, 27)); cornerRadius = dp(16).toFloat()
+                        setStroke(dp(1), Color.rgb(43, 46, 48))
+                    }
+                    setOnClickListener { if (index == 0) { libraryTab = "library"; renderLibraryTracks() } else showPlaylistPicker() }
+                }
+                box.addView(TextView(this).apply { text = item.first; setTextColor(Color.WHITE); textSize = 14f; typeface = Typeface.DEFAULT_BOLD })
+                box.addView(TextView(this).apply { text = item.second; setTextColor(Color.rgb(143, 148, 149)); textSize = 10f; setPadding(0, dp(4), 0, 0) })
+                quick.addView(box, LinearLayout.LayoutParams(0, dp(78), 1f).apply { if (index == 0) rightMargin = dp(7) })
+            }
+            list.addView(quick)
+            heading("НЕДАВНО ДОБАВЛЕНО")
+            if (playlist.isEmpty() && externalMusicLinks.isEmpty()) {
+                list.addView(TextView(this).apply {
+                    text = "Здесь появятся твои треки. Добавь музыку с устройства, чтобы собрать коллекцию."
+                    setTextColor(Color.rgb(143, 148, 149)); textSize = 12f
+                    setPadding(dp(3), dp(5), dp(3), dp(20))
+                })
+            } else {
+                playlist.takeLast(4).asReversed().forEach { uri ->
+                    card(queryDisplayName(uri), "ЛОКАЛЬНЫЙ ТРЕК  ·  Нажми для воспроизведения") {
+                        activePlaylistName = null; audioUri = uri; savedPosition = 0
+                        prepareAudio(uri, true); showPlayerScreen()
+                    }
+                }
+                externalMusicLinks.take(3).forEach { item ->
+                    card(item.title, "\${item.artist}  ·  \${item.source}") { openExternalMusicLink(item) }
+                }
+            }
+            heading("ОТКРЫТЬ МУЗЫКУ")
+            card("Поиск на музыкальных платформах", "Spotify · YouTube Music · Deezer · SoundCloud") {
+                libraryTab = "search"; renderLibraryTracks()
+            }
+            return
+        }
+        if (libraryTab == "search") {
+            list.addView(TextView(this).apply {
+                text = "НАЙДИ СВОЙ СЛЕДУЮЩИЙ ТРЕК"; setTextColor(Color.WHITE); textSize = 22f
+                typeface = Typeface.DEFAULT_BOLD; setPadding(dp(1), dp(18), 0, dp(8))
+            })
+            list.addView(TextView(this).apply {
+                text = "Поиск откроется в выбранном музыкальном сервисе."
+                setTextColor(Color.rgb(143, 148, 149)); textSize = 11f
+            })
+            val services = listOf("spotify" to "Spotify", "youtube_music" to "YouTube Music",
+                "deezer" to "Deezer", "soundcloud" to "SoundCloud", "apple" to "Apple Music")
+            services.forEach { (key, name) ->
+                val row = TextView(this).apply {
+                    text = "$name     ↗"; gravity = android.view.Gravity.CENTER_VERTICAL
+                    setPadding(dp(16), 0, dp(16), 0); setTextColor(Color.WHITE)
+                    textSize = 14f; typeface = Typeface.DEFAULT_BOLD
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.rgb(23, 25, 27)); cornerRadius = dp(15).toFloat()
+                        setStroke(dp(1), Color.rgb(43, 46, 48))
+                    }
+                    setOnClickListener { openMusicSourceSearch(key) }
+                }
+                list.addView(row, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(8) })
+            }
+            val add = TextView(this).apply {
+                text = "＋  Сохранить ссылку на трек"; gravity = android.view.Gravity.CENTER
+                setTextColor(Color.rgb(207, 245, 105)); textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD; setPadding(dp(10), dp(14), dp(10), dp(14))
+                setOnClickListener { showAddExternalMusicLink() }
+            }
+            list.addView(add)
+            if (externalMusicLinks.isNotEmpty()) {
+                list.addView(TextView(this).apply {
+                    text = "СОХРАНЁННЫЕ ССЫЛКИ"; setTextColor(Color.rgb(151, 157, 145))
+                    textSize = 10f; typeface = Typeface.DEFAULT_BOLD
+                    setPadding(dp(2), dp(18), 0, dp(8))
+                })
+                externalMusicLinks.filter { (it.title + it.artist).contains(librarySearchQuery, true) }.forEach { item ->
+                    val row = TextView(this).apply {
+                        text = "\${item.title}\\n\${item.artist} · \${item.source}"
+                        setTextColor(Color.WHITE); textSize = 13f; setPadding(dp(14), dp(12), dp(14), dp(12))
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            setColor(Color.rgb(23, 25, 27)); cornerRadius = dp(14).toFloat()
+                        }
+                        setOnClickListener { openExternalMusicLink(item) }
+                    }
+                    list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
+                }
             }
             return
         }
