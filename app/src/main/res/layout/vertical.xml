@@ -5,22 +5,7 @@
     android:layout_height="match_parent"
     android:background="#070A0F">
 
-ion="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/rootLayout"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#070A0F">
-
-    <com.example.musicplayer.VisualizerView
-        android:id="@+id/visualizer"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#C9070A10" />
+    
 
     <LinearLayout
         android:layout_width="match_parent"
