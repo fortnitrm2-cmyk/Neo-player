@@ -3,7 +3,7 @@
     android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#080A12">
+    android:background="#070A0F">
 
     <com.example.musicplayer.VisualizerView
         android:id="@+id/visualizer"
@@ -13,15 +13,15 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#D9080B16" />
+        android:background="#C9070A10" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="8dp"
+        android:paddingStart="17dp"
+        android:paddingEnd="17dp"
+        android:paddingTop="9dp"
         android:paddingBottom="12dp">
 
         <LinearLayout
@@ -31,12 +31,12 @@
 
             <ImageButton
                 android:id="@+id/menuButton"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="43dp"
+                android:layout_height="43dp"
                 android:src="@android:drawable/ic_menu_manage"
                 android:contentDescription="Настройки"
                 android:background="@drawable/control_secondary"
-                android:tint="#E9F5FF"
+                android:tint="#D8FF76"
                 android:padding="12dp" />
 
             <LinearLayout
@@ -52,28 +52,28 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="NEO PLAYER"
-                    android:textColor="#F5F7FF"
-                    android:textSize="18sp"
+                    android:textColor="#F4F7F1"
+                    android:textSize="17sp"
                     android:textStyle="bold"
-                    android:letterSpacing="0.18" />
+                    android:letterSpacing="0.22" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PURE SOUND. ZERO LIMITS."
-                    android:textColor="#8D9AB6"
+                    android:text="MUSIC WITHOUT LIMITS"
+                    android:textColor="#82908D"
                     android:textSize="8sp"
-                    android:letterSpacing="0.16" />
+                    android:letterSpacing="0.2" />
             </LinearLayout>
 
             <ImageButton
                 android:id="@+id/playlistButton"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="43dp"
+                android:layout_height="43dp"
                 android:src="@android:drawable/ic_menu_agenda"
                 android:contentDescription="Библиотека"
                 android:background="@drawable/control_secondary"
-                android:tint="#E9F5FF"
+                android:tint="#F0F5EC"
                 android:padding="11dp" />
         </LinearLayout>
 
@@ -84,37 +84,59 @@
             android:orientation="vertical"
             android:background="@drawable/player_surface"
             android:padding="10dp"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="5dp"
             android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1.08"
+            android:layout_weight="1.22"
             android:orientation="vertical"
             android:gravity="center_horizontal"
             android:background="@drawable/player_surface"
             android:paddingStart="18dp"
             android:paddingEnd="18dp"
-            android:paddingTop="14dp"
+            android:paddingTop="13dp"
             android:paddingBottom="10dp"
             android:layout_marginTop="8dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="NOW PLAYING"
-                android:textColor="#9B8CFF"
-                android:textSize="9sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.24" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="24dp"
+                android:gravity="center_vertical">
+
+                <View
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:background="#D8FF76" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:text="NOW PLAYING"
+                    android:textColor="#D8FF76"
+                    android:textSize="9sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.2" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:text="NEO / 01"
+                    android:textColor="#687772"
+                    android:textSize="8sp"
+                    android:letterSpacing="0.16" />
+            </LinearLayout>
 
             <FrameLayout
-                android:layout_width="142dp"
-                android:layout_height="142dp"
-                android:layout_marginTop="10dp"
+                android:layout_width="174dp"
+                android:layout_height="174dp"
+                android:layout_marginTop="9dp"
                 android:background="@drawable/cover_frame"
-                android:elevation="8dp"
+                android:elevation="12dp"
                 android:padding="3dp">
 
                 <ImageView
@@ -132,39 +154,48 @@
                 android:id="@+id/trackTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="13dp"
                 android:text="@string/no_track"
-                android:textColor="#F7F8FF"
-                android:textSize="21sp"
+                android:textColor="#F4F7F1"
+                android:textSize="23sp"
                 android:textStyle="bold"
                 android:gravity="center"
                 android:maxLines="2"
                 android:ellipsize="end" />
 
             <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="YOUR LIBRARY  /  YOUR SOUND"
+                android:textColor="#82908D"
+                android:textSize="8sp"
+                android:letterSpacing="0.14" />
+
+            <TextView
                 android:id="@+id/timeText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
+                android:layout_marginTop="11dp"
                 android:text="00:00  /  -00:00"
-                android:textColor="#A2AEC6"
-                android:textSize="11sp"
+                android:textColor="#AAB6B0"
+                android:textSize="10sp"
                 android:gravity="center"
                 android:fontFamily="sans-serif-medium" />
 
             <SeekBar
                 android:id="@+id/seekBar"
                 android:layout_width="match_parent"
-                android:layout_height="32dp"
-                android:layout_marginTop="1dp"
-                android:progressTint="#9A8CFF"
-                android:thumbTint="#F4F1FF"
-                android:progressBackgroundTint="#41435B" />
+                android:layout_height="30dp"
+                android:layout_marginTop="0dp"
+                android:progressTint="#D8FF76"
+                android:thumbTint="#F4F7F1"
+                android:progressBackgroundTint="#34413B" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="62dp"
+            android:layout_height="60dp"
             android:gravity="center"
             android:layout_marginTop="9dp">
 
@@ -172,36 +203,42 @@
                 android:id="@+id/chooseMusic"
                 android:layout_width="0dp"
                 android:layout_height="52dp"
-                android:layout_weight="1"
-                android:text="@string/choose_music"
-                android:textColor="#E9E7FF"
-                android:textSize="12sp"
+                android:layout_weight="0.92"
+                android:text="＋  ADD TRACK"
+                android:textColor="#E4ECE4"
+                android:textSize="10sp"
                 android:textStyle="bold"
+                android:letterSpacing="0.04"
                 android:textAllCaps="false"
                 android:background="@drawable/control_secondary"
                 android:stateListAnimator="@null"
-                android:minHeight="0dp" />
+                android:minHeight="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp" />
 
             <Button
                 android:id="@+id/playPause"
                 android:layout_width="0dp"
-                android:layout_height="56dp"
+                android:layout_height="54dp"
                 android:layout_weight="1.18"
                 android:layout_marginStart="9dp"
                 android:text="@string/play"
-                android:textColor="#100D24"
+                android:textColor="#10150D"
                 android:textStyle="bold"
-                android:textSize="15sp"
+                android:textSize="14sp"
+                android:letterSpacing="0.06"
                 android:textAllCaps="false"
                 android:background="@drawable/control_primary"
                 android:stateListAnimator="@null"
-                android:minHeight="0dp" />
+                android:minHeight="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="0.86"
+            android:layout_weight="0.82"
             android:orientation="horizontal"
             android:layout_marginTop="8dp">
 
@@ -211,29 +248,29 @@
                 android:layout_weight="1.08"
                 android:orientation="vertical"
                 android:background="@drawable/player_surface"
-                android:padding="10dp">
+                android:padding="11dp">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="LYRICS STUDIO"
-                    android:textColor="#A99BFF"
+                    android:text="01  /  LYRICS STUDIO"
+                    android:textColor="#D8FF76"
                     android:textSize="9sp"
                     android:textStyle="bold"
-                    android:letterSpacing="0.14" />
+                    android:letterSpacing="0.1" />
 
                 <TextView
                     android:id="@+id/lyricsText"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
-                    android:layout_marginTop="7dp"
+                    android:layout_marginTop="8dp"
                     android:background="@drawable/inner_surface"
                     android:gravity="center"
-                    android:padding="8dp"
+                    android:padding="9dp"
                     android:text="Добавь LRC или распознай песню"
-                    android:textColor="#F0EEFF"
-                    android:textSize="12sp"
+                    android:textColor="#E9F0E9"
+                    android:textSize="11sp"
                     android:maxLines="4"
                     android:ellipsize="end" />
 
@@ -241,16 +278,18 @@
                     android:id="@+id/chooseLyrics"
                     android:layout_width="match_parent"
                     android:layout_height="34dp"
-                    android:layout_marginTop="7dp"
-                    android:text="ТЕКСТ  ·  СОЗДАТЬ LRC"
-                    android:textColor="#E9E7FF"
+                    android:layout_marginTop="8dp"
+                    android:text="TEXT  /  CREATE LRC"
+                    android:textColor="#D8FF76"
                     android:textSize="9sp"
                     android:textStyle="bold"
-                    android:letterSpacing="0.04"
+                    android:letterSpacing="0.03"
                     android:textAllCaps="false"
                     android:background="@drawable/control_secondary"
                     android:stateListAnimator="@null"
-                    android:minHeight="0dp" />
+                    android:minHeight="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -260,51 +299,55 @@
                 android:orientation="vertical"
                 android:layout_marginStart="9dp"
                 android:background="@drawable/player_surface"
-                android:padding="10dp">
+                android:padding="11dp">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="VISUAL VIDEO"
-                    android:textColor="#6CDDEB"
+                    android:text="02  /  VISUAL VIDEO"
+                    android:textColor="#63E6D0"
                     android:textSize="9sp"
                     android:textStyle="bold"
-                    android:letterSpacing="0.14" />
+                    android:letterSpacing="0.08" />
 
                 <VideoView
                     android:id="@+id/videoView"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
-                    android:layout_marginTop="7dp"
-                    android:background="#080B14"
+                    android:layout_marginTop="8dp"
+                    android:background="#05080B"
                     android:visibility="gone" />
 
                 <Button
                     android:id="@+id/chooseVideo"
                     android:layout_width="match_parent"
                     android:layout_height="32dp"
-                    android:layout_marginTop="7dp"
-                    android:text="＋  ВИДЕО"
-                    android:textColor="#E9F5FF"
-                    android:textSize="10sp"
-                    android:textAllCaps="false"
-                    android:background="@drawable/control_secondary"
-                    android:stateListAnimator="@null"
-                    android:minHeight="0dp" />
-
-                <Button
-                    android:id="@+id/toggleVideo"
-                    android:layout_width="match_parent"
-                    android:layout_height="28dp"
-                    android:layout_marginTop="5dp"
-                    android:text="@string/video_off"
-                    android:textColor="#AEB9D0"
+                    android:layout_marginTop="8dp"
+                    android:text="＋  ADD VIDEO"
+                    android:textColor="#D9F7F1"
                     android:textSize="9sp"
                     android:textAllCaps="false"
                     android:background="@drawable/control_secondary"
                     android:stateListAnimator="@null"
-                    android:minHeight="0dp" />
+                    android:minHeight="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp" />
+
+                <Button
+                    android:id="@+id/toggleVideo"
+                    android:layout_width="match_parent"
+                    android:layout_height="29dp"
+                    android:layout_marginTop="5dp"
+                    android:text="@string/video_off"
+                    android:textColor="#A7B8B1"
+                    android:textSize="9sp"
+                    android:textAllCaps="false"
+                    android:background="@drawable/control_secondary"
+                    android:stateListAnimator="@null"
+                    android:minHeight="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
